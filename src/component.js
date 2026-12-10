@@ -24,7 +24,8 @@ export class Component extends DCLogic {
         href: items[i].href,
         active: o === 0,
         style: 'position: relative; flex: 0 0 auto; box-sizing: border-box; ' + look[a],
-        thumbStyle: 'position: relative; height: ' + (a === 0 ? 150 : a === 1 ? 110 : 90) + 'px; border: 1px solid #17324D; background-color: #071222; background-image: linear-gradient(rgba(95,211,232,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(95,211,232,0.07) 1px, transparent 1px); background-size: 16px 16px; display: flex; align-items: center; justify-content: center; font-family: Space Grotesk, sans-serif; font-weight: 500; font-size: ' + (a === 0 ? 44 : 30) + 'px; color: #5FD3E8',
+        livePreview: o === 0 ? items[i].preview : '',
+        thumbStyle: 'position: relative; overflow: hidden; height: ' + (a === 0 ? 150 : a === 1 ? 110 : 90) + 'px; border: 1px solid #17324D; background-color: #071222; background-image: linear-gradient(rgba(95,211,232,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(95,211,232,0.07) 1px, transparent 1px); background-size: 16px 16px; display: flex; align-items: center; justify-content: center; font-family: Space Grotesk, sans-serif; font-weight: 500; font-size: ' + (a === 0 ? 44 : 30) + 'px; color: #5FD3E8',
         pick: () => go(i)
       };
     });
@@ -56,7 +57,8 @@ export class Component extends DCLogic {
     });
     const P = (branch) => projectsIn(branch).map((p) => ({
       code: p.code, title: p.title, desc: p.summary, skills: (p.tags || []).join(' · '),
-      href: `#/${branch}/${p.id}`, status: p.status === 'soon' ? 'COMING SOON' : 'LIVE'
+      href: `#/${branch}/${p.id}`, status: p.status === 'soon' ? 'COMING SOON' : 'LIVE',
+      preview: p.demo && p.demo.startsWith('/') ? p.demo : ''
     }));
     const work = P('work'), games = P('games'), misc = P('misc');
 

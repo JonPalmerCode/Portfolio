@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PVC Door Colour Configurator</title>
+<style>
+  :root{
+    --navy: #0d3a55;
+    --navy-deep: #082a3e;
+    --teal: #1fb8a8;
+    --paper: #f4f2ec;
+    --ink: #1c2b33;
+    --ink-soft: #55636b;
+    --line: #d9d5c9;
+    --card: #ffffff;
+  }
+  :root:not([data-theme="light"]){
+    --paper: #101a20; --ink: #eef1f0; --ink-soft: #a3b0b5; --line: #2a3a41; --card: #182229;
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){ --paper: #f4f2ec; --ink: #1c2b33; --ink-soft: #55636b; --line: #d9d5c9; --card: #ffffff; }
+  }
+  :root[data-theme="dark"]{ --paper: #101a20; --ink: #eef1f0; --ink-soft: #a3b0b5; --line: #2a3a41; --card: #182229; }
+
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0; background:var(--paper); color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  header{ background:linear-gradient(135deg, var(--navy), var(--navy-deep)); color:#fff; padding:20px 20px 18px; }
+  header .eyebrow{ display:flex; align-items:center; gap:8px; font-size:13px; color:#8fd9cf; margin-bottom:6px; }
+  header .eyebrow svg{ width:16px; height:16px; flex:none; }
+  header h1{ margin:0; font-size:21px; font-weight:650; letter-spacing:-0.01em; }
+  header p{ margin:6px 0 0; font-size:13px; color:#c7d6dc; max-width:56ch; line-height:1.5; }
+
+  main{ max-width:920px; margin:0 auto; padding:16px 14px 60px; }
+
+  .panel{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .panel h2{ margin:0 0 12px; font-size:14px; font-weight:650; }
+
+  .size-row{ display:flex; gap:8px; }
+  .size-btn{
+    flex:1; padding:10px 6px; border-radius:10px; border:1px solid var(--line);
+    background:transparent; color:var(--ink); font-size:13.5px; font-weight:600;
+    cursor:pointer; text-align:center; line-height:1.3;
+  }
+  .size-btn small{ display:block; font-weight:500; color:var(--ink-soft); font-size:11px; margin-top:2px; }
+  .size-btn.active{ background:var(--teal); border-color:var(--teal); color:#04241f; }
+  .size-btn.active small{ color:#04241f; opacity:.75; }
+
+  /* Configurator: wheel | door | wheel */
+  .configurator{
+    display:flex; align-items:center; justify-content:center;
+    gap:10px; flex-wrap:wrap; padding:6px 0 2px;
+  }
+  .preview-wrap{ display:flex; align-items:center; justify-content:center; flex:none; }
+  #doorSvg{ height:400px; width:auto; max-width:100%; }
+
+  .toggle-row{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top:14px; padding-top:14px; border-top:1px solid var(--line);
+  }
+  .toggle-row .label{ font-size:13.5px; font-weight:600; }
+  .toggle-row .sub{ font-size:12px; color:var(--ink-soft); margin-top:1px; }
+  .switch{
+    position:relative; width:44px; height:26px; border-radius:999px;
+    background:var(--line); border:none; cursor:pointer; flex:none;
+  }
+  .switch::after{
+    content:""; position:absolute; top:3px; left:3px; width:20px; height:20px;
+    border-radius:50%; background:var(--card); transition:transform .15s ease;
+    box-shadow:0 1px 2px rgba(0,0,0,.25);
+  }
+  .switch.on{ background:var(--teal); }
+  .switch.on::after{ transform:translateX(18px); }
+
+  .seg{ display:flex; gap:6px; }
+  .seg-btn{
+    padding:7px 12px; border-radius:8px; border:1px solid var(--line);
+    background:transparent; color:var(--ink); font-size:12.5px; font-weight:650; cursor:pointer;
+  }
+  .seg-btn.active{ background:var(--teal); border-color:var(--teal); color:#04241f; }
+
+  /* Wheels */
+  .wheel-block{ display:flex; flex-direction:column; align-items:center; width:132px; flex:none; }
+  .wheel-title{ font-size:12px; font-weight:650; color:var(--ink-soft); margin-bottom:8px; text-align:center; }
+  .wheel-shell{ position:relative; width:100%; }
+  .wheel-fade-top, .wheel-fade-bottom{ position:absolute; left:0; right:0; height:40px; pointer-events:none; z-index:2; }
+  .wheel-fade-top{ top:0; background:linear-gradient(var(--card), transparent); }
+  .wheel-fade-bottom{ bottom:0; background:linear-gradient(transparent, var(--card)); }
+  .wheel-center-frame{
+    position:absolute; left:4px; right:4px; top:50%; transform:translateY(-50%);
+    height:48px; border:1.5px solid var(--teal); border-radius:10px; pointer-events:none; z-index:1;
+  }
+  .wheel{
+    height:240px; overflow-y:auto; scroll-snap-type:y mandatory;
+    -webkit-overflow-scrolling:touch; padding:96px 0;
+  }
+  .wheel::-webkit-scrollbar{ width:0; height:0; }
+  .wheel-item{
+    height:48px; scroll-snap-align:center;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    opacity:.35; transition:opacity .12s ease; cursor:pointer;
+  }
+  .wheel-item.selected{ opacity:1; }
+  .swatch{ width:26px; height:26px; border-radius:7px; flex:none; border:1px solid rgba(0,0,0,.15); }
+  .wheel-item-name{ font-size:12px; font-weight:600; white-space:nowrap; }
+
+  .readout{ margin-top:10px; text-align:center; }
+  .readout .name{ font-size:13.5px; font-weight:700; }
+  .readout .code{ font-size:11px; color:var(--ink-soft); }
+
+  .extra-wheels{
+    display:flex; gap:18px; justify-content:center; flex-wrap:wrap;
+    margin-top:16px; padding-top:16px; border-top:1px solid var(--line);
+  }
+
+  footer{ text-align:center; font-size:11.5px; color:var(--ink-soft); padding:0 16px 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 3l4 2v14l-4-2V3z" fill="#1fb8a8"/><path d="M10 5l4-2v14l-4 2V5z" fill="#6fe3d6"/></svg>
+    PVC colour range
+  </div>
+  <h1>Door &amp; frame colour configurator</h1>
+  <p>Pick a leaf configuration, scroll the wheels either side of the door to set frame and door colour, then add a window and kickplate.</p>
+</header>
+
+<main>
+
+  <section class="panel">
+    <h2>Leaf configuration</h2>
+    <div class="size-row" id="sizeRow">
+      <button class="size-btn" data-size="S">S<small>Single leaf</small></button>
+      <button class="size-btn" data-size="1.5P">1.5P<small>Leaf &amp; a half</small></button>
+      <button class="size-btn" data-size="P">P<small>Pair</small></button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Preview</h2>
+    <div class="configurator">
+      <div class="wheel-block">
+        <div class="wheel-title">Frame</div>
+        <div class="wheel-shell">
+          <div class="wheel-center-frame"></div>
+          <div class="wheel-fade-top"></div>
+          <div class="wheel" id="frameWheel"></div>
+          <div class="wheel-fade-bottom"></div>
+        </div>
+        <div class="readout"><div class="name" id="frameName">&nbsp;</div><div class="code" id="frameCode">&nbsp;</div></div>
+      </div>
+
+      <div class="preview-wrap">
+        <svg id="doorSvg" viewBox="0 0 380 400" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div class="wheel-block">
+        <div class="wheel-title">Door</div>
+        <div class="wheel-shell">
+          <div class="wheel-center-frame"></div>
+          <div class="wheel-fade-top"></div>
+          <div class="wheel" id="doorWheel"></div>
+          <div class="wheel-fade-bottom"></div>
+        </div>
+        <div class="readout"><div class="name" id="doorName">&nbsp;</div><div class="code" id="doorCode">&nbsp;</div></div>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="label">Window</div>
+        <div class="sub">Adds a vision panel to the main leaf</div>
+      </div>
+      <button class="switch" id="windowToggle" aria-pressed="false"></button>
+    </div>
+
+    <div class="toggle-row" id="shapeRow" style="display:none;">
+      <div>
+        <div class="label">Vision panel size</div>
+        <div class="sub">Portrait strip, positioned beside the handle</div>
+      </div>
+      <div class="seg" id="shapeSeg">
+        <button class="seg-btn active" data-shape="small">Small</button>
+        <button class="seg-btn" data-shape="tall">Full height</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="label">Kickplate</div>
+        <div class="sub">Stainless steel sheet, or PVC to match a colour</div>
+      </div>
+      <div class="seg" id="kickplateSeg">
+        <button class="seg-btn active" data-kp="SSS">SSS</button>
+        <button class="seg-btn" data-kp="PVC">PVC</button>
+      </div>
+    </div>
+
+    <div class="extra-wheels" id="extraWheels" style="display:none;">
+      <div class="wheel-block" id="beadBlock" style="display:none;">
+        <div class="wheel-title">Bead colour</div>
+        <div class="wheel-shell">
+          <div class="wheel-center-frame"></div>
+          <div class="wheel-fade-top"></div>
+          <div class="wheel" id="beadWheel"></div>
+          <div class="wheel-fade-bottom"></div>
+        </div>
+        <div class="readout"><div class="name" id="beadName">&nbsp;</div><div class="code" id="beadCode">&nbsp;</div></div>
+      </div>
+
+      <div class="wheel-block" id="kickplateBlock" style="display:none;">
+        <div class="wheel-title">Kickplate colour</div>
+        <div class="wheel-shell">
+          <div class="wheel-center-frame"></div>
+          <div class="wheel-fade-top"></div>
+          <div class="wheel" id="kickplateWheel"></div>
+          <div class="wheel-fade-bottom"></div>
+        </div>
+        <div class="readout"><div class="name" id="kickplateName">&nbsp;</div><div class="code" id="kickplateCode">&nbsp;</div></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Colours shown are an on-screen approximation — refer to physical PVC swatches for exact match.</footer>
+
+<script>
+(function(){
+
+  const COLOURS = [
+    {name:"White", code:"RAL 9010", hex:"#F1EEE4"},
+    {name:"Snowflake", code:"RAL 9003", hex:"#F5F5F5"},
+    {name:"Chalk", code:"RAL 9001", hex:"#EDEAE0"},
+    {name:"Gunpowder", code:"RAL 7035", hex:"#D7D7D5"},
+    {name:"Cloud", code:"RAL 9002", hex:"#D8D8D2"},
+    {name:"Cobble", code:"RAL 9006", hex:"#A6A6A6"},
+    {name:"Flint", code:"RAL 7037", hex:"#7D7F7D"},
+    {name:"Buttermilk", code:"RAL 1015", hex:"#E6D3B3"},
+    {name:"Mushroom", code:"RAL 1013", hex:"#E5E1C8"},
+    {name:"Taupe", code:"RAL 1019", hex:"#A59F89"},
+    {name:"Sienna", code:"RAL 040 60 10", hex:"#A5897B"},
+    {name:"Carbon", code:"Pantone 409C", hex:"#5B4E49"},
+    {name:"Anthracite", code:"RAL 7016", hex:"#383E42"},
+    {name:"Charcoal", code:"RAL 7021", hex:"#2B2D2D"},
+    {name:"Mandarin", code:"RAL 050 70 50", hex:"#EF9459"},
+    {name:"Coral", code:"RAL 030 60 30", hex:"#BB7267"},
+    {name:"Violet", code:"Pantone 688C", hex:"#A75C82"},
+    {name:"Claret", code:"RAL 3032", hex:"#9A1120"},
+    {name:"Lilac", code:"Pantone 7660C", hex:"#9A94AD"},
+    {name:"Grape", code:"RAL 4008", hex:"#A0529A"},
+    {name:"Primrose", code:"Pantone 938C", hex:"#EEE19B"},
+    {name:"Sunflower", code:"RAL 080 80 70", hex:"#E4A129"},
+    {name:"Peppermint", code:"RAL 150 80 40", hex:"#DCE7DD"},
+    {name:"Spearmint", code:"RAL 150 90 10", hex:"#D1DCD1"},
+    {name:"Verdure", code:"RAL 120 80 40", hex:"#A8C86B"},
+    {name:"Jade", code:"Pantone 557C", hex:"#8EAE9F"},
+    {name:"Aqua", code:"RAL 6033", hex:"#4C8B7E"},
+    {name:"Teal", code:"Pantone 2223C", hex:"#00727E"},
+    {name:"Royal Blue", code:"RAL 5017", hex:"#053870"},
+    {name:"Denim", code:"Pantone 284C", hex:"#7DB3E2"},
+    {name:"Lupin", code:"RAL 5024", hex:"#5C89A7"},
+    {name:"Midnight", code:"RAL 5003", hex:"#1E2C4F"},
+    {name:"Swiss Elm", code:"Woodgrain", hex:"#C9B393", wood:true},
+    {name:"Ellmau Beech", code:"Woodgrain", hex:"#E3C6A2", wood:true},
+    {name:"Trojan Oak", code:"Woodgrain", hex:"#B99257", wood:true},
+    {name:"American White Oak", code:"Woodgrain", hex:"#DFC49B", wood:true},
+    {name:"American Black Walnut", code:"Woodgrain", hex:"#6E4A32", wood:true}
+  ];
+
+  // vision panel shapes: narrow portrait strips only (matches the real range), positioned beside the handle.
+  // w/h are fractions of leaf height so both sizes share exactly the same width.
+  const VP_SHAPES = [
+    { id: "small", label: "Small", w: 0.18, h: 0.30 },
+    { id: "tall", label: "Full height", w: 0.18, h: 0.68 }
+  ];
+
+  const state = {
+    size: "S",
+    frameIdx: 0,
+    doorIdx: 6,
+    beadIdx: 0,
+    kickplateIdx: 0,
+    hasWindow: false,
+    kickplate: "SSS",
+    vpShape: "small"
+  };
+
+  const wheels = {};
+
+  function buildWheel(containerId, key){
+    const el = document.getElementById(containerId);
+    el.innerHTML = "";
+    COLOURS.forEach((c, i) => {
+      const item = document.createElement("div");
+      item.className = "wheel-item";
+      item.dataset.index = i;
+      const sw = document.createElement("div");
+      sw.className = "swatch";
+      sw.style.background = c.wood
+        ? "repeating-linear-gradient(90deg, " + shade(c.hex, 12) + " 0px, " + c.hex + " 2px, " + shade(c.hex, -14) + " 3.5px, " + c.hex + " 5px)"
+        : c.hex;
+      const nm = document.createElement("div");
+      nm.className = "wheel-item-name";
+      nm.textContent = c.name;
+      item.appendChild(sw);
+      item.appendChild(nm);
+      item.addEventListener("click", () => scrollToIndex(el, i));
+      el.appendChild(item);
+    });
+
+    let raf = null;
+    el.addEventListener("scroll", () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => updateSelection(el, key));
+    });
+
+    wheels[key] = el;
+    return el;
+  }
+
+  function itemHeight(el){
+    const h = el.firstElementChild ? el.firstElementChild.offsetHeight : 0;
+    return h || 48; // fall back to the fixed row height while the wheel is hidden (offsetHeight is 0)
+  }
+
+  function updateSelection(el, key){
+    const h = itemHeight(el);
+    let idx = Math.round(el.scrollTop / h);
+    if (!Number.isFinite(idx)) idx = state[key] || 0;
+    idx = Math.max(0, Math.min(COLOURS.length - 1, idx));
+    for (let i = 0; i < el.children.length; i++){
+      el.children[i].classList.toggle("selected", i === idx);
+    }
+    state[key] = idx;
+    renderReadouts();
+    renderDoor();
+  }
+
+  function scrollToIndex(el, idx, instant){
+    const h = itemHeight(el);
+    el.scrollTo({ top: idx * h, behavior: instant ? "auto" : "smooth" });
+  }
+
+  buildWheel("frameWheel", "frameIdx");
+  buildWheel("doorWheel", "doorIdx");
+  buildWheel("beadWheel", "beadIdx");
+  buildWheel("kickplateWheel", "kickplateIdx");
+
+  // ---------- Size selector ----------
+  const sizeRow = document.getElementById("sizeRow");
+  sizeRow.querySelectorAll(".size-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.size = btn.dataset.size;
+      sizeRow.querySelectorAll(".size-btn").forEach(b => b.classList.toggle("active", b === btn));
+      renderDoor();
+    });
+  });
+  sizeRow.querySelector('[data-size="S"]').classList.add("active");
+
+  // ---------- Window toggle ----------
+  const windowToggle = document.getElementById("windowToggle");
+  const beadBlock = document.getElementById("beadBlock");
+  const extraWheels = document.getElementById("extraWheels");
+
+  function syncExtraWheelsVisibility(){
+    const showBead = state.hasWindow;
+    const showKick = state.kickplate === "PVC";
+    beadBlock.style.display = showBead ? "flex" : "none";
+    document.getElementById("kickplateBlock").style.display = showKick ? "flex" : "none";
+    extraWheels.style.display = (showBead || showKick) ? "flex" : "none";
+  }
+
+  const shapeRow = document.getElementById("shapeRow");
+
+  windowToggle.addEventListener("click", () => {
+    state.hasWindow = !state.hasWindow;
+    windowToggle.classList.toggle("on", state.hasWindow);
+    windowToggle.setAttribute("aria-pressed", String(state.hasWindow));
+    shapeRow.style.display = state.hasWindow ? "flex" : "none";
+    syncExtraWheelsVisibility();
+    renderDoor();
+  });
+
+  // ---------- Vision panel shape selector ----------
+  const shapeSeg = document.getElementById("shapeSeg");
+  shapeSeg.querySelectorAll(".seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.vpShape = btn.dataset.shape;
+      shapeSeg.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+      renderDoor();
+    });
+  });
+
+  // ---------- Kickplate segmented control ----------
+  const kickplateSeg = document.getElementById("kickplateSeg");
+  kickplateSeg.querySelectorAll(".seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.kickplate = btn.dataset.kp;
+      kickplateSeg.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+      syncExtraWheelsVisibility();
+      renderDoor();
+    });
+  });
+
+  // ---------- Readouts ----------
+  function renderReadouts(){
+    const f = COLOURS[state.frameIdx], d = COLOURS[state.doorIdx], b = COLOURS[state.beadIdx], k = COLOURS[state.kickplateIdx];
+    document.getElementById("frameName").textContent = f.name;
+    document.getElementById("frameCode").textContent = f.code;
+    document.getElementById("doorName").textContent = d.name;
+    document.getElementById("doorCode").textContent = d.code;
+    document.getElementById("beadName").textContent = b.name;
+    document.getElementById("beadCode").textContent = b.code;
+    document.getElementById("kickplateName").textContent = k.name;
+    document.getElementById("kickplateCode").textContent = k.code;
+  }
+
+  // ---------- Door SVG ----------
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("doorSvg");
+
+  function mkEl(tag, attrs){
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function shade(hex, amt){
+    const c = hex.replace("#", "");
+    const num = parseInt(c, 16);
+    let r = (num >> 16) + amt, g = ((num >> 8) & 0x00FF) + amt, b = (num & 0x0000FF) + amt;
+    r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+    return "#" + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+  }
+
+  function ensureDefs(){
+    if (document.getElementById("steelGrad")) return;
+    const defs = mkEl("defs", {});
+
+    const steel = mkEl("linearGradient", { id: "steelGrad", x1: "0%", y1: "0%", x2: "0%", y2: "100%" });
+    [["0%","#e9edef"],["18%","#c7ced1"],["38%","#f3f6f7"],["55%","#b9c1c4"],["78%","#dde2e4"],["100%","#a9b1b4"]].forEach(function(pair){
+      steel.appendChild(mkEl("stop", { offset: pair[0], "stop-color": pair[1] }));
+    });
+    defs.appendChild(steel);
+
+    // subtle diagonal bevel overlaid on the frame to suggest a rounded/chamfered profile
+    const bevel = mkEl("linearGradient", { id: "frameBevel", x1: "0%", y1: "0%", x2: "100%", y2: "100%" });
+    [["0%","#ffffff",".55"],["45%","#ffffff","0"],["55%","#000000","0"],["100%","#000000",".4"]].forEach(function(s){
+      bevel.appendChild(mkEl("stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] }));
+    });
+    defs.appendChild(bevel);
+
+    // faint diagonal sheen for a slight PVC gloss on the leaf
+    const sheen = mkEl("linearGradient", { id: "leafSheen", x1: "0%", y1: "0%", x2: "100%", y2: "100%" });
+    [["0%","#ffffff",".22"],["30%","#ffffff","0"],["70%","#000000","0"],["100%","#000000",".15"]].forEach(function(s){
+      sheen.appendChild(mkEl("stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] }));
+    });
+    defs.appendChild(sheen);
+
+    // glazing gradient for the vision panel
+    const glass = mkEl("linearGradient", { id: "glassGrad", x1: "0%", y1: "0%", x2: "100%", y2: "100%" });
+    [["0%","#eef7fa",".88"],["100%","#b7d2da",".8"]].forEach(function(s){
+      glass.appendChild(mkEl("stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] }));
+    });
+    defs.appendChild(glass);
+
+    // soft ground shadow to ground the doorset
+    const ground = mkEl("radialGradient", { id: "groundShadow", cx: "50%", cy: "50%", r: "50%" });
+    ground.appendChild(mkEl("stop", { offset: "0%", "stop-color": "#000000", "stop-opacity": "0.32" }));
+    ground.appendChild(mkEl("stop", { offset: "100%", "stop-color": "#000000", "stop-opacity": "0" }));
+    defs.appendChild(ground);
+
+    // lifts the whole doorset off the card background
+    const soft = mkEl("filter", { id: "softShadow", x: "-20%", y: "-15%", width: "140%", height: "150%" });
+    soft.appendChild(mkEl("feDropShadow", { dx: "0", dy: "8", stdDeviation: "7", "flood-color": "#000000", "flood-opacity": "0.22" }));
+    defs.appendChild(soft);
+
+    // small proud-of-surface shadow for hardware (kickplate, bead, handle)
+    const raised = mkEl("filter", { id: "raisedShadow", x: "-60%", y: "-60%", width: "220%", height: "220%" });
+    raised.appendChild(mkEl("feDropShadow", { dx: "0", dy: "1.4", stdDeviation: "1.2", "flood-color": "#000000", "flood-opacity": "0.38" }));
+    defs.appendChild(raised);
+
+    // vertical wood-grain texture, blended (multiply) over a woodgrain colour's flat fill
+    const wood = mkEl("pattern", { id: "woodGrain", width: "18", height: "100", patternUnits: "userSpaceOnUse" });
+    wood.appendChild(mkEl("path", { d: "M3,0 C1,15 5,25 3,40 C1,55 5,65 3,80 C1,90 4,95 3,100", stroke: "#2e1a10", "stroke-width": "0.7", fill: "none", opacity: "0.32" }));
+    wood.appendChild(mkEl("path", { d: "M9,0 C11,18 7,30 9,45 C11,60 7,72 9,88 C10,95 8,98 9,100", stroke: "#2e1a10", "stroke-width": "0.55", fill: "none", opacity: "0.22" }));
+    wood.appendChild(mkEl("path", { d: "M14,0 C13,22 16,35 14,50 C13,65 16,78 14,100", stroke: "#2e1a10", "stroke-width": "0.45", fill: "none", opacity: "0.16" }));
+    wood.appendChild(mkEl("ellipse", { cx: "6", cy: "55", rx: "1.6", ry: "3.2", fill: "#2e1a10", opacity: "0.18" }));
+    defs.appendChild(wood);
+
+    svg.appendChild(defs);
+  }
+
+  function woodGrainOverlay(x, y, w, h, rx){
+    return mkEl("rect", { x: x, y: y, width: w, height: h, rx: rx || 0, fill: "url(#woodGrain)", style: "mix-blend-mode:multiply", opacity: 0.9 });
+  }
+
+  function leverHandle(x, y, w, h, side){
+    const g = mkEl("g", {});
+    const hy = y + h * 0.46;
+    const plateW = 7, plateH = 28, leverW = 18, leverH = 6.5;
+    const metalDark = "#5f6467";
+    let plateX, leverX;
+    if (side === "right"){
+      plateX = x + w - 22;
+      leverX = plateX - leverW + 2;
+    } else {
+      plateX = x + 15;
+      leverX = plateX + plateW - 2;
+    }
+    g.appendChild(mkEl("rect", { x: plateX, y: hy - plateH / 2, width: plateW, height: plateH, rx: 2, fill: "url(#steelGrad)", stroke: metalDark, "stroke-width": 0.6 }));
+    g.appendChild(mkEl("circle", { cx: plateX + plateW / 2, cy: hy, r: 1.3, fill: metalDark }));
+    g.appendChild(mkEl("rect", { x: leverX, y: hy - leverH / 2, width: leverW, height: leverH, rx: 2.5, fill: "url(#steelGrad)", stroke: metalDark, "stroke-width": 0.6 }));
+    return g;
+  }
+
+  function glassPanel(winX, winY, winW, winH, beadColour, beadT, beadIsWood){
+    const g = mkEl("g", {});
+    const beadGroup = mkEl("g", { filter: "url(#raisedShadow)" });
+    beadGroup.appendChild(mkEl("rect", { x: winX - beadT, y: winY - beadT, width: winW + beadT * 2, height: winH + beadT * 2, fill: beadColour, stroke: shade(beadColour, -32), "stroke-width": 1 }));
+    if (beadIsWood) beadGroup.appendChild(woodGrainOverlay(winX - beadT, winY - beadT, winW + beadT * 2, winH + beadT * 2, 0));
+    g.appendChild(beadGroup);
+    g.appendChild(mkEl("rect", { x: winX, y: winY, width: winW, height: winH, fill: "url(#glassGrad)" }));
+    g.appendChild(mkEl("line", { x1: winX + winW * 0.12, y1: winY + winH * 0.85, x2: winX + winW * 0.55, y2: winY + winH * 0.15, stroke: "#ffffff", opacity: 0.4, "stroke-width": 2, "stroke-linecap": "round" }));
+    g.appendChild(mkEl("line", { x1: winX + winW * 0.55, y1: winY + winH * 0.85, x2: winX + winW * 0.85, y2: winY + winH * 0.35, stroke: "#ffffff", opacity: 0.22, "stroke-width": 1.4, "stroke-linecap": "round" }));
+    return g;
+  }
+
+  function leaf(x, y, w, h, doorColour, showWindow, beadColour, kickplateMode, kickplateColour, showHandle, handleSide, hingeSide, doorIsWood, beadIsWood, kickplateIsWood, vpShape){
+    const g = mkEl("g", {});
+
+    // full leaf base
+    g.appendChild(mkEl("rect", { x: x, y: y, width: w, height: h, fill: doorColour, stroke: shade(doorColour, -32), "stroke-width": 1.5, rx: 2 }));
+
+    // diagonal sheen, blended so it doesn't wash out the chosen colour
+    g.appendChild(mkEl("rect", { x: x, y: y, width: w, height: h, fill: "url(#leafSheen)", rx: 2, style: "mix-blend-mode:overlay" }));
+
+    // wood-grain texture for woodgrain finishes
+    if (doorIsWood) g.appendChild(woodGrainOverlay(x, y, w, h, 2));
+
+    // stile shading (left/right edges read as raised frame)
+    g.appendChild(mkEl("rect", { x: x, y: y, width: w * 0.06, height: h, fill: shade(doorColour, 14), opacity: 0.55 }));
+    g.appendChild(mkEl("rect", { x: x + w * 0.94, y: y, width: w * 0.06, height: h, fill: shade(doorColour, -20), opacity: 0.55 }));
+
+    // intumescent seal groove -- thin inset line around the leaf
+    g.appendChild(mkEl("rect", { x: x + 5, y: y + 5, width: w - 10, height: h - 10, fill: "none", stroke: shade(doorColour, -40), "stroke-width": 1, opacity: 0.45, rx: 1 }));
+
+    // top / mid / bottom rail lines
+    g.appendChild(mkEl("rect", { x: x + w * 0.08, y: y + h * 0.055, width: w * 0.84, height: h * 0.012, fill: shade(doorColour, -20) }));
+    g.appendChild(mkEl("rect", { x: x + w * 0.08, y: y + h * 0.50, width: w * 0.84, height: h * 0.012, fill: shade(doorColour, -20) }));
+    g.appendChild(mkEl("rect", { x: x + w * 0.08, y: y + h * 0.815, width: w * 0.84, height: h * 0.012, fill: shade(doorColour, -20) }));
+
+    // window: narrow portrait strip sat beside the handle (same width for both sizes), with a thicker bead surround
+    if (showWindow){
+      const shape = VP_SHAPES.filter(function(s){ return s.id === vpShape; })[0] || VP_SHAPES[0];
+      const beadT = 8;
+      const panelW = Math.min(shape.w * h, w * 0.34);
+      const panelH = shape.h * h;
+      const handleClear = 40; // keeps the panel clear of the lever handle's footprint
+      const winX = handleSide === "right" ? (x + w - handleClear - panelW) : (x + handleClear);
+      const winY = shape.id === "tall" ? (y + h * 0.10) : (y + h * 0.46 - panelH / 2);
+      g.appendChild(glassPanel(winX, winY, panelW, panelH, beadColour, beadT, beadIsWood));
+    }
+
+    // kickplate band, lifted slightly with a shadow and a couple of fixing screws
+    const kpH = h * 0.16;
+    const kpY = y + h - kpH;
+    const kpFill = kickplateMode === "SSS" ? "url(#steelGrad)" : kickplateColour;
+    const kpGroup = mkEl("g", { filter: "url(#raisedShadow)" });
+    kpGroup.appendChild(mkEl("rect", { x: x + 2, y: kpY, width: w - 4, height: kpH - 2, fill: kpFill, stroke: shade(doorColour, -32), "stroke-width": 1, rx: 1.5 }));
+    if (kickplateMode === "PVC" && kickplateIsWood) kpGroup.appendChild(woodGrainOverlay(x + 2, kpY, w - 4, kpH - 2, 1.5));
+    kpGroup.appendChild(mkEl("circle", { cx: x + 10, cy: kpY + 7, r: 1.6, fill: "#7d8386" }));
+    kpGroup.appendChild(mkEl("circle", { cx: x + w - 10, cy: kpY + 7, r: 1.6, fill: "#7d8386" }));
+    g.appendChild(kpGroup);
+    g.appendChild(mkEl("rect", { x: x + 2, y: kpY, width: w - 4, height: 1.5, fill: shade(doorColour, -28) }));
+
+    // hinge knuckles on the frame side of the leaf
+    const hingeX = hingeSide === "left" ? x - 2 : x + w - 3;
+    [0.10, 0.48, 0.86].forEach(function(fy){
+      g.appendChild(mkEl("rect", { x: hingeX, y: y + h * fy - 7, width: 5, height: 14, rx: 1, fill: "#9a9fa2", stroke: "#6b7073", "stroke-width": 0.6 }));
+    });
+
+    // lever handle
+    if (showHandle){
+      const hg = mkEl("g", { filter: "url(#raisedShadow)" });
+      hg.appendChild(leverHandle(x, y, w, h, handleSide));
+      g.appendChild(hg);
+    }
+
+    return g;
+  }
+
+  function renderDoor(){
+    ensureDefs();
+
+    const frameEntry = COLOURS[state.frameIdx], doorEntry = COLOURS[state.doorIdx], beadEntry = COLOURS[state.beadIdx], kickplateEntry = COLOURS[state.kickplateIdx];
+    const f = frameEntry.hex, d = doorEntry.hex, b = beadEntry.hex, k = kickplateEntry.hex;
+    const fIsWood = !!frameEntry.wood, dIsWood = !!doorEntry.wood, bIsWood = !!beadEntry.wood, kIsWood = !!kickplateEntry.wood;
+
+    let leafWidths;
+    if (state.size === "S") leafWidths = [220];
+    else if (state.size === "1.5P") leafWidths = [220, 110];
+    else leafWidths = [205, 205];
+
+    // leaves sit flush against each other -- no gap, so no frame colour can show through the meeting edge
+    const gap = 0, frameT = 20, pad = 22, h = 440;
+    const innerW = leafWidths.reduce(function(a, w){ return a + w; }, 0) + gap * (leafWidths.length - 1);
+    const totalW = innerW + frameT * 2 + pad * 2;
+    const frameTop = 10;
+    const frameBottom = frameTop + h + frameT * 2;
+    const totalH = frameBottom + 30;
+
+    svg.setAttribute("viewBox", "0 0 " + totalW + " " + totalH);
+
+    // clear everything except defs
+    Array.from(svg.children).forEach(function(c){ if (c.tagName.toLowerCase() !== "defs") svg.removeChild(c); });
+
+    // soft ground shadow beneath the doorset for a grounded, lifted look
+    svg.appendChild(mkEl("ellipse", { cx: totalW / 2, cy: frameBottom + 9, rx: (totalW - pad * 2) * 0.42, ry: 9, fill: "url(#groundShadow)" }));
+
+    const doorGroup = mkEl("g", { filter: "url(#softShadow)" });
+
+    doorGroup.appendChild(mkEl("rect", { x: pad, y: frameTop, width: totalW - pad * 2, height: h + frameT * 2, fill: f, stroke: shade(f, -32), "stroke-width": 1.5, rx: 5 }));
+    doorGroup.appendChild(mkEl("rect", { x: pad, y: frameTop, width: totalW - pad * 2, height: h + frameT * 2, fill: "url(#frameBevel)", opacity: 0.6, rx: 5, style: "mix-blend-mode:overlay" }));
+    if (fIsWood) doorGroup.appendChild(woodGrainOverlay(pad, frameTop, totalW - pad * 2, h + frameT * 2, 5));
+    doorGroup.appendChild(mkEl("rect", { x: pad + frameT, y: frameTop + frameT, width: totalW - pad * 2 - frameT * 2, height: h, fill: shade(f, -16), stroke: shade(f, -36), "stroke-width": 1 }));
+
+    let cx = pad + frameT + 4;
+    leafWidths.forEach(function(lw, i){
+      const isMain = i === 0;
+      const isPair = state.size === "P";
+      const isLast = i === leafWidths.length - 1;
+
+      // window: pair gets a vision panel in both leaves, everything else only on the main leaf
+      const showWindow = state.hasWindow && (isPair || isMain);
+
+      // handle: pair gets a lever on each leaf, meeting in the middle; 1.5P only the main (operable) leaf gets one
+      const showHandle = isPair || isMain;
+      // last leaf of a multi-leaf set gets its handle on the meeting edge too, so both land centrally; a single leaf keeps it on the right
+      const handleSide = (leafWidths.length > 1 && isLast) ? "left" : "right";
+      const hingeSide = handleSide === "right" ? "left" : "right";
+
+      doorGroup.appendChild(leaf(cx, frameTop + 3 + frameT, lw, h - 6, d, showWindow, b, state.kickplate, k, showHandle, handleSide, hingeSide, dIsWood, bIsWood, kIsWood, state.vpShape));
+      cx += lw + gap;
+    });
+
+    svg.appendChild(doorGroup);
+  }
+
+  // ---------- Init ----------
+  scrollToIndex(wheels.frameIdx, state.frameIdx, true);
+  scrollToIndex(wheels.doorIdx, state.doorIdx, true);
+  scrollToIndex(wheels.beadIdx, state.beadIdx, true);
+  scrollToIndex(wheels.kickplateIdx, state.kickplateIdx, true);
+
+  setTimeout(function(){
+    updateSelection(wheels.frameIdx, "frameIdx");
+    updateSelection(wheels.doorIdx, "doorIdx");
+    updateSelection(wheels.beadIdx, "beadIdx");
+    updateSelection(wheels.kickplateIdx, "kickplateIdx");
+    syncExtraWheelsVisibility();
+  }, 60);
+
+})();
+</script>
+</body>
+</html>

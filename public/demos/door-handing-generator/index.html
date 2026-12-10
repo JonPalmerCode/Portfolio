@@ -1,0 +1,271 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Door Handing Generator</title>
+<meta name="claude:search" content="An interactive door handing generator for single, double and leaf-and-a-half door sets, single or double swing. Pick the handing, viewing side, swing direction and which leaves have emergency release doorstops, then open, release or turn the frame round in a plan-view drawing. It writes a plain-English explanation of the set-up and the fix, ready to copy. Also called a door swing diagram or handing checker.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical tool for site and project teams
+   IDEA an engineering datasheet: a door schedule entry with its plan detail
+   PICTURE the plan view of the opening, leaves swinging, frame turning round
+   COLOUR white, ink, cobalt title strip, green normal swing, orange emergency swing
+   TYPE Space Grotesk + Inter
+   LAYOUT laptop: controls left, plan view right, summary under; phone: title, plan, actions, controls, summary */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#121418,#e8ecf7);--soft:light-dark(#4a5263,#a7b0c6);--line:light-dark(#d5dbea,#28324f);--pale:light-dark(#eef2ff,#121a30);--cobalt:light-dark(#1240e0,#7d97ff);--strip:#1240e0;--norm:light-dark(#0b7a52,#43d39c);--emer:light-dark(#c4470f,#ff8f57);--wall:light-dark(#b9bfcc,#3a4360);--frame:light-dark(#4a5263,#8a94ad);--leaf:light-dark(#d9e2ff,#2a3c7a);--leaf2:light-dark(#eef0f5,#1c2238);--stop:light-dark(#d98a00,#f2b544)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--strip);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px)!important;padding-bottom:20px!important}
+header .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+h1{font:600 clamp(28px,4vw,40px)/1.05 'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;margin:0}
+header p{margin:6px 0 0;color:#dbe3ff;max-width:60ch}
+h2{font:600 18px/1.2 'Space Grotesk',Inter,sans-serif;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:10px;padding:18px}
+.ctl{margin:0 0 16px}
+.ctl>span{display:block;font-size:13px;font-weight:500;color:var(--soft);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:500 14px/1 Inter,sans-serif;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button:hover,.btn:hover{border-color:var(--cobalt)}
+.seg button[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:var(--bg)}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+input[type=text]{width:100%;font:16px Inter,sans-serif;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fig{position:relative;aspect-ratio:720/500;border:1px solid var(--line);border-radius:10px;background:var(--pale);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.side{position:absolute;left:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:600 15px 'Space Grotesk',sans-serif}
+.side.a{top:12px}.side.b{bottom:12px}
+.eye{font:500 12px Inter,sans-serif;padding:3px 8px;border-radius:99px;background:var(--cobalt);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}
+.status{margin:0;padding:12px 14px;border-radius:8px;background:var(--pale);font-size:15px}
+.badge{font-size:13px;font-weight:500;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.ok{background:color-mix(in srgb,var(--norm) 16%,transparent);color:var(--norm)}
+.bad{background:color-mix(in srgb,var(--emer) 16%,transparent);color:var(--emer)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin-top:10px}
+.legend i{display:inline-block;width:20px;height:0;border-top:2px dashed;vertical-align:middle;margin-right:6px}
+.legend b{display:inline-block;width:16px;height:6px;vertical-align:middle;margin-right:6px;font-weight:400}
+.summary{margin-top:24px}
+.summary p{margin:0 0 10px;max-width:75ch}
+.sumhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.sumhead h2{margin:0}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.main{order:-1}}
+@media(max-width:520px){.side{font-size:13px}.eye{font-size:11px}}
+</style>
+
+<header class="band"><div class="wrap">
+<div><h1>Door handing generator</h1><p>Set up a single or double door set, then open it, release the emergency doorstops or turn the frame round to see what changes.</p></div>
+<button class="btn" id="reset" style="background:transparent;color:#fff;border-color:#8da4ff">Reset to example</button>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div class="grid">
+<section class="panel" aria-label="Door set-up">
+<div class="ctl"><span>Door reference</span><input type="text" id="ref"></div>
+<div class="ctl"><span>Room names</span><div class="names"><input type="text" id="labelA" aria-label="Top room"><input type="text" id="labelB" aria-label="Bottom room"></div></div>
+<div class="ctl"><span>Door type</span><div class="seg" data-k="type"></div></div>
+<div class="ctl"><span>Swing</span><div class="seg" data-k="action"></div></div>
+<div class="ctl"><span id="handLbl">Handing</span><div class="seg" data-k="hand"></div></div>
+<div class="ctl"><span>Handing viewed from</span><div class="seg" data-k="view"></div></div>
+<div class="ctl" id="cFit"><span>As fitted, opens</span><div class="seg" data-k="swing"></div></div>
+<div class="ctl" id="cNeed"><span>Should open</span><div class="seg" data-k="need"></div></div>
+<div class="ctl" id="cRel" style="margin:0"><span>Emergency release doorstops</span><div class="seg" data-k="rel"></div></div>
+</section>
+
+<section class="main" aria-label="Plan view">
+<div class="bar">
+<div class="seg" data-k="turned" id="cTurn"></div>
+<span class="badge" id="badge"></span>
+</div>
+<div class="fig">
+<svg id="svg" viewBox="0 0 720 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan view of the door set"></svg>
+<div class="side a"><span id="nA"></span><span class="eye" id="eA" hidden>Handing viewed from here</span></div>
+<div class="side b"><span id="nB"></span><span class="eye" id="eB" hidden>Handing viewed from here</span></div>
+</div>
+<div class="bar"><div class="seg" data-k="act"></div></div>
+<p class="status" id="status" aria-live="polite"></p>
+<div class="legend"><span><i style="color:var(--norm)"></i>Normal swing</span><span><i style="color:var(--emer)"></i>Emergency swing</span><span><b style="background:var(--stop)"></b>Release doorstop</span><span><b style="background:var(--frame)"></b>Fixed stop</span><span><b style="background:var(--leaf);border:1px solid var(--ink)"></b>Active leaf</span></div>
+</section>
+</div>
+
+<section class="panel summary" aria-label="Written explanation">
+<div class="sumhead"><h2>Written explanation</h2><button class="btn" id="copy">Copy text</button></div>
+<div id="sum"></div>
+</section>
+</div></main>
+
+<script>
+{
+const K='door-handing-v1';
+const D={ref:'Bathroom door',labelA:'Bathroom',labelB:'Corridor',type:'single',action:'single',hand:'RH',view:'B',swing:'B',need:'A',rel:'both',turned:false,act:'closed'};
+let S={...D};
+try{S={...D,...JSON.parse(localStorage.getItem(K)||'{}')}}catch(e){}
+S.act='closed';
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const other=s=>s==='A'?'B':'A';
+const N=s=>(s==='A'?S.labelA:S.labelB)||(s==='A'?'room A':'room B');
+const viewerOf=(swing)=>S.view==='push'?other(swing):S.view==='pull'?swing:S.view;
+const hingeLeft=(hand,viewer)=>(hand==='LH')===(viewer==='B');
+const handOf=(aLeft,viewer)=>(aLeft===(viewer==='B'))?'LH':'RH';
+const dbl=()=>S.action==='double';
+const relOn=active=>!dbl()&&S.type==='single'?S.rel!=='none':S.rel==='both'||(S.rel==='active'&&active)||(S.rel==='inactive'&&!active);
+const relWho=()=>dbl()?null:S.type==='single'?(S.rel==='none'?null:'it'):({none:null,active:'the active leaf',inactive:'the inactive leaf',both:'both leaves'})[S.rel];
+const vName=()=>S.view==='push'?'the push side':S.view==='pull'?'the pull side':'the '+N(S.view).toLowerCase()+' side';
+
+const SEG={
+type:()=>[['single','Single'],['double','Double'],['leafhalf','Leaf and a half']],
+action:()=>[['single','Single swing'],['double','Double swing (both ways)']],
+hand:()=>[['LH','Left hand'],['RH','Right hand']],
+view:()=>dbl()?[['B',N('B')],['A',N('A')]]:[['B',N('B')],['A',N('A')],['push','Push side'],['pull','Pull side']],
+swing:()=>[['A','Into '+N('A')],['B','Into '+N('B')]],
+need:()=>[['A','Into '+N('A')],['B','Into '+N('B')],['','Not set']],
+rel:()=>S.type==='single'?[['both','With'],['none','Without']]:[['none','None'],['active','Active leaf'],['inactive','Inactive leaf'],['both','Both leaves']],
+turned:()=>[[false,'As fitted'],[true,'Frame turned round']],
+act:()=>dbl()?[['closed','Closed'],['intoA','Swing into '+N('A')],['intoB','Swing into '+N('B')]]:[['closed','Closed'],['open','Open normally'],['emergency','Emergency release']]
+};
+function segs(){
+  if(S.type==='single'&&(S.rel==='active'||S.rel==='inactive'))S.rel='both';
+  if(dbl()&&(S.view==='push'||S.view==='pull'))S.view='B';
+  ['cFit','cNeed','cRel'].forEach(id=>$(id).hidden=dbl());
+  document.querySelectorAll('.seg').forEach(el=>{
+    const k=el.dataset.k;
+    el.innerHTML=SEG[k]().map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${String(S[k])===String(v)}">${esc(l)}</button>`).join('');
+  });
+  $('handLbl').textContent=S.type==='single'?'Handing':'Handing (active leaf)';
+}
+
+const X0=240,X1=480,Y=250;
+let L=[],rot=0,busy=false,queued=false;
+const base=()=>({swing:S.swing,aLeft:hingeLeft(S.hand,viewerOf(S.swing))});
+const angleFor=(dir,side)=>side==='A'?(dir===1?-90:90):(dir===1?90:-90);
+const pt=(l,a)=>{const r=a*Math.PI/180,x=l.dir*l.w;return[l.hx+x*Math.cos(r),Y+x*Math.sin(r)]};
+const arc=(l,a)=>{let d='';for(let i=0;i<=24;i++){const p=pt(l,a*i/24);d+=(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}return d};
+function target(l){
+  const b=base();
+  if(S.act==='intoA'||S.act==='intoB')return angleFor(l.dir,S.act==='intoA'?'A':'B');
+  if(S.act==='open')return angleFor(l.dir,b.swing);
+  if(S.act==='emergency')return l.rel?angleFor(l.dir,other(b.swing)):0;
+  return 0;
+}
+function draw(){
+  const b=base();let leaves;
+  if(S.type==='single')leaves=[{hx:b.aLeft?X0:X1,dir:b.aLeft?1:-1,w:240,active:true}];
+  else{const wl=S.type==='leafhalf'?(b.aLeft?160:80):120;leaves=[{hx:X0,dir:1,w:wl,active:b.aLeft},{hx:X1,dir:-1,w:240-wl,active:!b.aLeft}]}
+  L=leaves.map(l=>({...l,rel:relOn(l.active)}));
+  L.forEach(l=>l.a=target(l));
+  const sy=b.swing==='A'?Y+7:Y-13;
+  let h=`<g id="fr" transform="rotate(${rot} 360 ${Y})">`;
+  L.forEach((l,i)=>{
+    h+=`<path id="an${i}" d="${arc(l,angleFor(l.dir,b.swing))}" fill="none" stroke="var(--norm)" stroke-width="2" stroke-dasharray="6 6"/>`;
+    if(l.rel||dbl())h+=`<path id="ae${i}" d="${arc(l,angleFor(l.dir,other(b.swing)))}" fill="none" stroke="${dbl()?'var(--norm)':'var(--emer)'}" stroke-width="2" stroke-dasharray="6 6"/>`;
+  });
+  h+=`<rect x="20" y="${Y-12}" width="${X0-28}" height="24" fill="var(--wall)"/><rect x="${X1+8}" y="${Y-12}" width="${700-X1-8}" height="24" fill="var(--wall)"/>`;
+  h+=`<rect x="${X0-8}" y="${Y-14}" width="8" height="28" fill="var(--frame)"/><rect x="${X1}" y="${Y-14}" width="8" height="28" fill="var(--frame)"/>`;
+  if(!dbl())L.forEach((l,i)=>{
+    const x=Math.min(l.hx,l.hx+l.dir*l.w)+3,w=l.w-6;
+    h+=`<rect id="st${i}" x="${x}" y="${sy}" width="${w}" height="6" rx="1" fill="${l.rel?'var(--stop)':'var(--frame)'}" style="transition:transform .4s,opacity .4s"/>`;
+  });
+  L.forEach((l,i)=>{
+    h+=`<g id="lf${i}" transform="translate(${l.hx} ${Y}) rotate(${l.a})"><rect x="${l.dir===1?0:-l.w}" y="-4" width="${l.w}" height="8" rx="1" fill="${l.active?'var(--leaf)':'var(--leaf2)'}" stroke="var(--ink)" stroke-width="1.2"/></g>`;
+    h+=`<circle cx="${l.hx}" cy="${Y}" r="5" fill="var(--cobalt)" stroke="var(--bg)" stroke-width="1.5"/>`;
+  });
+  $('svg').innerHTML=h+'</g>';
+  marks();
+}
+function marks(){
+  const b=base();
+  L.forEach((l,i)=>{
+    const an=$('an'+i),ae=$('ae'+i),st=$('st'+i);
+    if(dbl()){const on=S.act==='into'+b.swing;an.setAttribute('opacity',on?1:.35);ae.setAttribute('opacity',S.act==='into'+other(b.swing)?1:.35);return}
+    an.setAttribute('opacity',S.act==='open'?1:.35);
+    if(ae)ae.setAttribute('opacity',S.act==='emergency'?1:.35);
+    const away=(b.swing==='A'?1:-1)*12;
+    const off=S.act==='emergency'&&l.rel;
+    st.style.transform=off?`translateY(${away}px)`:'none';
+    st.style.opacity=off?.3:1;
+  });
+}
+function tween(get,set,to,ms){return new Promise(r=>{const f=get(),t0=performance.now();if(reduce||ms===0){set(to);return r()}const step=t=>{let k=Math.min(1,(t-t0)/ms);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;set(f+(to-f)*k);k<1?requestAnimationFrame(step):r()};requestAnimationFrame(step)})}
+const setLeaf=(i,a)=>{L[i].a=a;$('lf'+i).setAttribute('transform',`translate(${L[i].hx} ${Y}) rotate(${a})`)};
+const setRot=v=>{rot=v;$('fr').setAttribute('transform',`rotate(${v} 360 ${Y})`)};
+async function animate(){
+  if(busy){queued=true;return}
+  busy=true;marks();
+  const want=S.turned?180:0;
+  if(Math.round(rot)!==want){
+    await Promise.all(L.map((l,i)=>tween(()=>L[i].a,a=>setLeaf(i,a),0,350)));
+    await tween(()=>rot,setRot,want,1000);
+  }
+  await Promise.all(L.map((l,i)=>tween(()=>L[i].a,a=>setLeaf(i,a),target(l),650)));
+  busy=false;
+  if(queued){queued=false;animate()}
+}
+
+function text(){
+  const b=base(),who=relWho(),kind={single:'single',double:'double',leafhalf:'leaf-and-a-half'}[S.type];
+  const handW=S.hand==='LH'?'left-handed':'right-handed';
+  const tHand=handOf(!b.aLeft,viewerOf(other(b.swing)));
+  const tW=tHand==='LH'?'left-handed':'right-handed';
+  const leafNote=S.type==='single'?'':' (handing taken from the active leaf)';
+  const p=[];
+  if(dbl()){
+    p.push(`${S.ref?S.ref+': t':'T'}his is a ${kind}, double-swing door set (it swings both ways), ${handW} as viewed from ${vName()}${leafNote}.`);
+    p.push(`It swings into both ${N('A').toLowerCase()} and ${N('B').toLowerCase()}, so there are no doorstops to the frame and no emergency release is needed.`);
+    p.push(`If the frame is turned round, it still swings both ways. ${tHand!==S.hand?`The hinges move to the other side, so it becomes a ${tW} door set instead of ${handW}.`:`The handing stays ${handW}.`}`);
+    return p;
+  }
+  p.push(`${S.ref?S.ref+': t':'T'}his is a ${kind} door set, ${handW} as viewed from ${vName()}${leafNote}.`);
+  const fitted=`it opens into ${N(b.swing).toLowerCase()} as standard`+(who?`, and the emergency release lets ${who} swing into ${N(other(b.swing)).toLowerCase()}`:'')+'.';
+  const fix=`If the frame is taken out completely and turned round, the door will open into ${N(other(b.swing)).toLowerCase()} as standard`+(who?`, and into ${N(b.swing).toLowerCase()} when the emergency release is used`:'')+'.';
+  const hn=tHand!==S.hand?`The only change is the handing: the hinges move to the other side, so it becomes a ${tW} door set instead of ${handW}.`:`The hinges move to the other jamb, but because the handing is taken from ${S.view==='push'?'the push side':'the pull side'}, it stays ${handW}.`;
+  if(S.need&&S.need!==b.swing){
+    p.push(`As fitted, ${fitted} It should open into ${N(S.need).toLowerCase()}, so it is reversed.`);
+    p.push(fix+' '+hn);
+  }else if(S.need){
+    p.push(`As fitted, ${fitted} That is the correct way round, so no change is needed.`);
+  }else{
+    p.push(`As fitted, ${fitted}`);
+    p.push(fix+' '+hn);
+  }
+  if(!who)p.push('No emergency release doorstops are fitted, so the door cannot be opened the other way in an emergency.');
+  return p;
+}
+function status(){
+  const b=base(),s=S.turned?{swing:other(b.swing),aLeft:!b.aLeft}:b;
+  const viewer=viewerOf(s.swing),h=handOf(s.aLeft,viewer);
+  $('nA').textContent=N('A');$('nB').textContent=N('B');
+  $('eA').hidden=!(viewer==='A');$('eB').hidden=!(viewer==='B');
+  const hw=h==='LH'?'Left-handed':'Right-handed',who=relWho();
+  let t;
+  if(S.act==='closed')t=`${hw}, viewed from ${vName()}${S.turned?', with the frame turned round':', as fitted'}.`;
+  else if(dbl())t=`Swings into ${N(S.act==='intoA'?'A':'B').toLowerCase()}. A double-swing door has no doorstop, so it opens either way.`;
+  else if(S.act==='open')t=`Opens into ${N(s.swing).toLowerCase()} as standard.`;
+  else t=who?`Doorstops released, so ${who} swing${who==='it'||who.startsWith('the ')?'s':''} into ${N(other(s.swing)).toLowerCase()}.`+(S.type!=='single'&&S.rel!=='both'?' The other leaf stays against its fixed stop.':''):'No emergency release fitted, so the door stays shut against its stop.';
+  $('status').textContent=t;
+  const bd=$('badge');
+  if(!S.need||dbl()){bd.hidden=true}else{bd.hidden=false;const ok=s.swing===S.need;bd.className='badge '+(ok?'ok':'bad');bd.textContent=ok?'Opens the right way':'Opens the wrong way'}
+  $('sum').innerHTML=text().map(x=>`<p>${esc(x)}</p>`).join('');
+}
+function full(){segs();draw();status();save()}
+
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('.seg button');if(!btn)return;
+  const k=btn.parentElement.dataset.k;let v=btn.dataset.v;
+  if(k==='turned')v=v==='true';
+  S[k]=v;
+  if(k==='action')S.act='closed';save();segs();status();
+  if(k==='act'||k==='turned')animate();else{rot=S.turned?180:0;draw()}
+});
+['ref','labelA','labelB'].forEach(id=>{const el=$(id);el.value=S[id];el.addEventListener('input',()=>{S[id]=el.value;save();segs();status()})});
+$('reset').onclick=()=>{S={...D};['ref','labelA','labelB'].forEach(id=>$(id).value=S[id]);rot=0;full()};
+$('copy').onclick=()=>{const t=text().join('\n\n');navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy text',1500)}).catch(()=>{const r=document.createRange();r.selectNodeContents($('sum'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copy').textContent='Text selected, press copy'})};
+rot=S.turned?180:0;full();
+}
+</script>
+
+</body></html>

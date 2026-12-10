@@ -1,5 +1,5 @@
 {
-  "_howTo": "To add a project: copy any entry in 'projects', give it a unique id (lowercase-with-dashes) and a two-letter code for its badge, set 'branch' to work, games or misc, and save. It appears on the tree automatically. 'demo' is a path like /demos/my-tool/ (put the files in public/demos/my-tool/index.html) or a full https:// link. 'thumbnail' is an image path like /thumbs/my-tool.png (put it in public/thumbs/), shown when there is no live preview. 'status' is live or soon. Anything written in [square brackets] shows up in red on the site as a placeholder to fill in.",
+  "_howTo": "To add a project: copy any entry in 'projects', give it a unique id (lowercase-with-dashes) and a two-letter code for its badge, set 'branch' to work, games or misc, and save. It appears on the tree automatically. 'demo' is a path like /demos/my-tool/ (put the files in public/demos/my-tool/index.html) or a full https:// link. 'thumbnail' is an image path like /thumbs/my-tool.png (put it in public/thumbs/), shown when there is no live preview. 'status' is live or soon. Anything written in [square brackets] shows up in red on the site as a placeholder to fill in. Projects with a demo in public/demos/ play a small live preview on the map and wheels; external links open in the project panel.",
   "branches": [
     {
       "id": "work",
@@ -70,12 +70,12 @@
       "title": "Door colour configurator",
       "code": "CC",
       "status": "live",
-      "summary": "Pick frame, door, bead and kickplate colours and watch the door set update live.",
+      "summary": "Pick frame, door, bead and kickplate colours from a PVC range and watch the door set update live.",
       "tags": [
         "UI",
         "Colour"
       ],
-      "demo": null,
+      "demo": "/demos/door-colour-configurator/",
       "thumbnail": null,
       "writeup": {
         "problem": "[The problem it solved]",
@@ -94,7 +94,7 @@
         "SVG",
         "Drawing"
       ],
-      "demo": null,
+      "demo": "/demos/door-handing-generator/",
       "thumbnail": null,
       "writeup": {
         "problem": "[The problem it solved]",
@@ -143,14 +143,16 @@
     {
       "id": "zombie-game",
       "branch": "games",
-      "title": "Zombie game",
-      "code": "ZG",
+      "title": "Dead Weight",
+      "code": "DW",
       "status": "live",
-      "summary": "A browser zombie shooter with custom weapons and waves.",
+      "summary": "A zombie survival game: scavenge weapons, craft better ones and get through four levels.",
       "tags": [
-        "Game"
+        "Game",
+        "3D",
+        "Vite"
       ],
-      "demo": null,
+      "demo": "https://dead-weight-sandy.vercel.app/",
       "thumbnail": null,
       "writeup": {
         "problem": "[Why you made it]",
@@ -169,7 +171,7 @@
         "Three.js",
         "Game"
       ],
-      "demo": null,
+      "demo": "https://geo-quest-inky.vercel.app/",
       "thumbnail": null,
       "writeup": {
         "problem": "[Why you made it]",
@@ -205,9 +207,10 @@
       "summary": "A trivia game where the rarest correct answer about beers from around the world wins.",
       "tags": [
         "Trivia",
+        "Pixel art",
         "Game"
       ],
-      "demo": null,
+      "demo": "https://beerion.vercel.app/",
       "thumbnail": null,
       "writeup": {
         "problem": "[Why you made it]",
@@ -223,10 +226,11 @@
       "status": "live",
       "summary": "A friend-group app for handing out fines and holding tribunals.",
       "tags": [
+        "Supabase",
         "Mobile",
-        "UI"
+        "App"
       ],
-      "demo": null,
+      "demo": "https://social-credit-score.vercel.app/",
       "thumbnail": null,
       "writeup": {
         "problem": "[Why you made it]",

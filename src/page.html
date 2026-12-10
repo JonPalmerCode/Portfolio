@@ -84,7 +84,8 @@
 <div style="position: absolute; left: -1px; top: -1px; width: 14px; height: 14px; border-left: 2px solid #5FD3E8; border-top: 2px solid #5FD3E8"></div>
 <div style="position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; border-right: 2px solid #5FD3E8; border-bottom: 2px solid #5FD3E8"></div>
 <div style="display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #16304A; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #6F86A0"><span>DEMO · {{sel.ref}}</span><span style="{{sel.statusStyle}}">● {{sel.status}}</span></div>
-<div style="position: relative; height: 210px; margin: 16px 16px 0; border: 1px solid #17324D; background-color: #071222; background-image: linear-gradient(rgba(95,211,232,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(95,211,232,0.08) 1px, transparent 1px); background-size: 16px 16px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 56px; font-weight: 500; color: #5FD3E8">{{sel.code}}
+<div style="position: relative; overflow: hidden; height: 210px; margin: 16px 16px 0; border: 1px solid #17324D; background-color: #071222; background-image: linear-gradient(rgba(95,211,232,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(95,211,232,0.08) 1px, transparent 1px); background-size: 16px 16px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 56px; font-weight: 500; color: #5FD3E8">{{sel.code}}
+<sc-if value="{{sel.preview}}"><iframe src="{{sel.preview}}" title="{{sel.title}} preview" tabindex="-1" loading="lazy" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1360px; height: 840px; border: 0; transform: scale(.25); transform-origin: 0 0; pointer-events: none; background: #fff"></iframe></sc-if>
 <a href="{{sel.href}}" style="position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; background: #5FD3E8; color: #04202B; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">▶ {{sel.cta}}</a>
 </div>
 <div style="padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1">
@@ -185,7 +186,7 @@
 <div style="position: absolute; right: -1px; bottom: -1px; width: 16px; height: 16px; border-right: 2px solid #5FD3E8; border-bottom: 2px solid #5FD3E8"></div>
 </sc-if>
 <button onClick="{{c.pick}}" aria-label="{{c.title}}" style="all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 14px; width: 100%; box-sizing: border-box">
-<div style="{{c.thumbStyle}}"><span style="position: absolute; left: 10px; top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #6F86A0">{{c.ref}}</span>{{c.code}}</div>
+<div style="{{c.thumbStyle}}"><sc-if value="{{c.livePreview}}"><iframe src="{{c.livePreview}}" title="{{c.title}} preview" tabindex="-1" loading="lazy" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1536px; height: 600px; border: 0; transform: scale(.25); transform-origin: 0 0; pointer-events: none; background: #fff"></iframe></sc-if><span style="position: absolute; left: 10px; top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #6F86A0">{{c.ref}}</span>{{c.code}}</div>
 <div>
 <h3 style="margin: 0 0 6px; font-size: 20px; font-weight: 500; color: #E6EEF5">{{c.title}}</h3>
 <p style="margin: 0; color: #9FB3C8; font-size: 15px">{{c.desc}}</p>
