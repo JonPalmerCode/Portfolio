@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jonathan Palmer · Fire door projects, tools and games</title>
+  <meta name="description" content="Project manager in fire door manufacturing for UK hospital builds. Live demos of the tools and games I build with AI.">
+  <meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0C1726" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#work">Skip to projects</a>
+
+  <header class="top">
+    <a class="mark" href="#top" aria-label="Jonathan Palmer, back to top">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="3"/><path d="M9 24V8h4M9 24a15 15 0 0 0 15-15"/></svg>
+      <span>Jonathan Palmer</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#work">Work</a>
+      <a href="#games">Games</a>
+      <a href="#misc">Other</a>
+      <a href="#contact">Contact</a>
+      <button class="theme" type="button" aria-label="Switch light or dark mode">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="fill"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-text">
+        <h1>Jonathan Palmer</h1>
+        <p class="lede">I run fire door projects for UK hospitals. In between, I build the tools I wish I had, and a few games, with AI.</p>
+        <div class="actions">
+          <a class="btn primary" href="#work">See the work</a>
+          <a class="btn todo-link" href="#contact" data-todo="Link your CV file here">Download CV</a>
+        </div>
+      </div>
+
+      <figure class="door" aria-label="Plan drawing of a fire door swinging open">
+        <svg viewBox="0 0 420 360" role="img" aria-labelledby="door-t">
+          <title id="door-t">Plan view of a single-leaf fire door, drawn the way it appears on a general arrangement drawing</title>
+          <g class="wall">
+            <path d="M20 250H120M300 250H400"/>
+            <path d="M20 274H120M300 274H400"/>
+            <path class="hatch" d="M28 274l20-24M48 274l20-24M68 274l20-24M88 274l20-24M308 274l20-24M328 274l20-24M348 274l20-24M368 274l20-24"/>
+            <path d="M120 250V274M300 250V274"/>
+          </g>
+          <g class="frame"><rect x="120" y="248" width="8" height="28"/><rect x="292" y="248" width="8" height="28"/></g>
+          <path class="arc" d="M292 262A164 164 0 0 0 128 98" pathLength="1"/>
+          <g class="leaf"><rect x="128" y="256" width="164" height="12" rx="1"/><path class="seal" d="M130 268H290"/></g>
+          <path class="dim" d="M128 282V302M292 282V302M128 292H292"/>
+          <text class="note mid" x="210" y="314" text-anchor="middle">926 clear opening</text>
+          <g class="tag">
+            <circle cx="48" cy="318" r="20"/>
+            <text x="48" y="323" text-anchor="middle">D01</text>
+          </g>
+          <text class="note" x="76" y="338">FD60S, single leaf</text>
+        </svg>
+        <figcaption>Tap the door</figcaption>
+      </figure>
+    </section>
+
+    <section class="titleblock" aria-label="About me">
+      <dl>
+        <div><dt>Role</dt><dd>Project manager, <span class="todo">[Company name]</span></dd></div>
+        <div><dt>Industry</dt><dd>Fire-rated door sets for UK hospital and healthcare projects</dd></div>
+        <div><dt>Day to day</dt><dd>Schedules, door specs, GA drawings and certification</dd></div>
+        <div><dt>Before that</dt><dd>Production scheduling and logistics</dd></div>
+        <div><dt>On the side</dt><dd>Work tools, automations and browser games, built with AI</dd></div>
+        <div class="wide"><dt>Achievements</dt><dd><span class="todo">[Two or three things you're proud of, one line each]</span></dd></div>
+      </dl>
+    </section>
+
+    <div id="sections"></div>
+  </main>
+
+  <footer id="contact" class="foot">
+    <h2>Get in touch</h2>
+    <ul class="contact">
+      <li><span>Email</span><a class="todo" href="#contact">[you@example.com]</a></li>
+      <li><span>LinkedIn</span><a class="todo" href="#contact">[LinkedIn profile]</a></li>
+      <li><span>GitHub</span><a href="https://github.com/JonPalmerCode">github.com/JonPalmerCode</a></li>
+      <li><span>CV</span><a class="todo" href="#contact">[CV download]</a></li>
+    </ul>
+    <p class="small">Built with Claude. Every demo on this page runs live.</p>
+  </footer>
+
+  <dialog class="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-bar">
+      <div>
+        <p class="viewer-ref"></p>
+        <h2 id="viewer-title"></h2>
+      </div>
+      <div class="viewer-actions">
+        <a class="btn small viewer-open" target="_blank" rel="noopener">Open full screen</a>
+        <button class="btn small viewer-close" type="button">Close</button>
+      </div>
+    </div>
+    <div class="viewer-body">
+      <div class="viewer-stage"></div>
+      <article class="viewer-notes"></article>
+    </div>
+  </dialog>
+</body>
+</html>
