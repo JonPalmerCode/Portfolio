@@ -1,0 +1,90 @@
+{
+  "_howTo": "To add a project: copy any entry in 'projects', give it a unique id, set 'branch' to work, games or misc, and save. It appears on the tree automatically. 'demo' is a path like /demos/my-tool/ (put the files in public/demos/my-tool/) or a full https:// link. 'thumbnail' is an image in public/thumbs/ shown when there's no live preview. 'status' is live or soon.",
+  "branches": [
+    { "id": "about", "label": "About me", "short": "About", "color": "#B9A6FF", "blurb": "Career, skills, achievements and how to reach me." },
+    { "id": "work", "label": "Work projects", "short": "Work", "color": "#5FD3E8", "blurb": "Tools I built for the day job in fire door projects." },
+    { "id": "games", "label": "Games", "short": "Games", "color": "#F2B544", "blurb": "Browser games built for fun." },
+    { "id": "misc", "label": "Miscellaneous", "short": "Misc", "color": "#FF8F9E", "blurb": "Side projects for friends and everything else." }
+  ],
+  "projects": [
+    {
+      "id": "pm-board", "branch": "work", "title": "PM Board", "status": "live",
+      "summary": "A project board for tracking jobs, owners and deadlines, in one offline file.",
+      "tags": ["HTML", "JavaScript", "Offline"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "daybook", "branch": "work", "title": "Daybook", "status": "live",
+      "summary": "A day planner with colour-coded time blocks for meetings, site calls and focus time.",
+      "tags": ["HTML", "JavaScript", "Offline"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "door-colour-configurator", "branch": "work", "title": "Door colour configurator", "status": "live",
+      "summary": "Pick frame, door, bead and kickplate colours and watch the door set update live.",
+      "tags": ["UI", "Colour"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "door-handing-generator", "branch": "work", "title": "Door handing generator", "status": "live",
+      "summary": "Draws a door set in plan view: handing, swing direction and emergency release stops.",
+      "tags": ["SVG", "Drawing"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "sds-packing-lists", "branch": "work", "title": "SDS packing list automation", "status": "live",
+      "summary": "Turns a production schedule into site-ready packing lists, applying the SDS rules automatically.",
+      "tags": ["Automation", "Rules"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "revision-tracker", "branch": "work", "title": "Door schedule revision tracker", "status": "soon",
+      "summary": "Compares two schedule revisions and shows what changed and what each change costs.",
+      "tags": ["Automation", "Schedules"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[The problem it will solve]", "what": "[What it will do]", "how": "[How you're building it]" }
+    },
+    {
+      "id": "zombie-game", "branch": "games", "title": "Zombie game", "status": "live",
+      "summary": "A browser zombie shooter with custom weapons and waves.",
+      "tags": ["Game"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "geoquest", "branch": "games", "title": "GeoQuest", "status": "live",
+      "summary": "Hop around a 3D globe, uncover landmarks and replay real historical battles.",
+      "tags": ["Three.js", "Game"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "siege", "branch": "games", "title": "Siege", "status": "live",
+      "summary": "Real chess movement against waves of attackers, tower-defence style.",
+      "tags": ["Game", "Chess"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "beerion", "branch": "games", "title": "Beerion", "status": "live",
+      "summary": "A trivia game where the rarest correct answer about beers from around the world wins.",
+      "tags": ["Trivia", "Game"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "social-credit-score", "branch": "misc", "title": "Social Credit Score", "status": "live",
+      "summary": "A friend-group app for handing out fines and holding tribunals.",
+      "tags": ["Mobile", "UI"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+    },
+    {
+      "id": "boys-weekend-quiz", "branch": "misc", "title": "Boys weekend quiz", "status": "live",
+      "summary": "A quiz site for a weekend away, with a password-gated results reveal.",
+      "tags": ["Forms", "UI"], "demo": null, "thumbnail": null,
+      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+    }
+  ],
+  "about": [
+    { "id": "overview", "title": "Overview", "summary": "Who I am and what I'm working towards." },
+    { "id": "roles", "title": "Role history", "summary": "From production scheduling and logistics to project management." },
+    { "id": "skills", "title": "Skills", "summary": "Project management, specs and drawings, and building tools with AI." },
+    { "id": "achievements", "title": "Achievements", "summary": "[Things you're proud of]" },
+    { "id": "contact", "title": "Contact and CV", "summary": "Email, LinkedIn, GitHub and a CV download." }
+  ]
+}
