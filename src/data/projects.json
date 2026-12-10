@@ -1,13 +1,6 @@
 {
-  "_howTo": "To add a project: copy any entry in 'projects', give it a unique id (lowercase-with-dashes), set 'branch' to work, games or misc, and save. It appears on the tree automatically. 'demo' is a path like /demos/my-tool/ (put the files in public/demos/my-tool/index.html) or a full https:// link. 'thumbnail' is an image path like /thumbs/my-tool.png (put it in public/thumbs/), shown when there is no live preview. 'status' is live or soon. Anything written in [square brackets] shows up in red on the site as a placeholder to fill in.",
+  "_howTo": "To add a project: copy any entry in 'projects', give it a unique id (lowercase-with-dashes) and a two-letter code for its badge, set 'branch' to work, games or misc, and save. It appears on the tree automatically. 'demo' is a path like /demos/my-tool/ (put the files in public/demos/my-tool/index.html) or a full https:// link. 'thumbnail' is an image path like /thumbs/my-tool.png (put it in public/thumbs/), shown when there is no live preview. 'status' is live or soon. Anything written in [square brackets] shows up in red on the site as a placeholder to fill in.",
   "branches": [
-    {
-      "id": "about",
-      "label": "About me",
-      "short": "About",
-      "color": "#B9A6FF",
-      "blurb": "Career, skills, achievements and how to reach me."
-    },
     {
       "id": "work",
       "label": "Work projects",
@@ -19,14 +12,14 @@
       "id": "games",
       "label": "Games",
       "short": "Games",
-      "color": "#F2B544",
+      "color": "#5FD3E8",
       "blurb": "Browser games built for fun."
     },
     {
       "id": "misc",
       "label": "Miscellaneous",
       "short": "Misc",
-      "color": "#FF8F9E",
+      "color": "#5FD3E8",
       "blurb": "Side projects for friends and everything else."
     }
   ],
@@ -35,6 +28,7 @@
       "id": "pm-board",
       "branch": "work",
       "title": "PM Board",
+      "code": "PM",
       "status": "live",
       "summary": "A project board for tracking jobs, owners and deadlines, in one offline file.",
       "tags": [
@@ -54,6 +48,7 @@
       "id": "daybook",
       "branch": "work",
       "title": "Daybook",
+      "code": "DB",
       "status": "live",
       "summary": "A day planner with colour-coded time blocks for meetings, site calls and focus time.",
       "tags": [
@@ -73,6 +68,7 @@
       "id": "door-colour-configurator",
       "branch": "work",
       "title": "Door colour configurator",
+      "code": "CC",
       "status": "live",
       "summary": "Pick frame, door, bead and kickplate colours and watch the door set update live.",
       "tags": [
@@ -91,6 +87,7 @@
       "id": "door-handing-generator",
       "branch": "work",
       "title": "Door handing generator",
+      "code": "DH",
       "status": "live",
       "summary": "Draws a door set in plan view: handing, swing direction and emergency release stops.",
       "tags": [
@@ -109,6 +106,7 @@
       "id": "sds-packing-lists",
       "branch": "work",
       "title": "SDS packing list automation",
+      "code": "SD",
       "status": "live",
       "summary": "Turns a production schedule into site-ready packing lists, applying the SDS rules automatically.",
       "tags": [
@@ -127,6 +125,7 @@
       "id": "revision-tracker",
       "branch": "work",
       "title": "Door schedule revision tracker",
+      "code": "RT",
       "status": "soon",
       "summary": "Compares two schedule revisions and shows what changed and what each change costs.",
       "tags": [
@@ -145,6 +144,7 @@
       "id": "zombie-game",
       "branch": "games",
       "title": "Zombie game",
+      "code": "ZG",
       "status": "live",
       "summary": "A browser zombie shooter with custom weapons and waves.",
       "tags": [
@@ -162,6 +162,7 @@
       "id": "geoquest",
       "branch": "games",
       "title": "GeoQuest",
+      "code": "GQ",
       "status": "live",
       "summary": "Hop around a 3D globe, uncover landmarks and replay real historical battles.",
       "tags": [
@@ -180,6 +181,7 @@
       "id": "siege",
       "branch": "games",
       "title": "Siege",
+      "code": "SG",
       "status": "live",
       "summary": "Real chess movement against waves of attackers, tower-defence style.",
       "tags": [
@@ -198,6 +200,7 @@
       "id": "beerion",
       "branch": "games",
       "title": "Beerion",
+      "code": "BR",
       "status": "live",
       "summary": "A trivia game where the rarest correct answer about beers from around the world wins.",
       "tags": [
@@ -216,6 +219,7 @@
       "id": "social-credit-score",
       "branch": "misc",
       "title": "Social Credit Score",
+      "code": "SC",
       "status": "live",
       "summary": "A friend-group app for handing out fines and holding tribunals.",
       "tags": [
@@ -234,6 +238,7 @@
       "id": "boys-weekend-quiz",
       "branch": "misc",
       "title": "Boys weekend quiz",
+      "code": "BW",
       "status": "live",
       "summary": "A quiz site for a weekend away, with a password-gated results reveal.",
       "tags": [
@@ -412,6 +417,118 @@
             }
           ]
         }
+      ]
+    }
+  ],
+  "automations": [
+    {
+      "code": "A-01",
+      "name": "SDS Packing Engine",
+      "tag": "Production schedule in, site-ready packing lists out.",
+      "desc": "Builds every packing list straight from the production schedule, applying the SDS rules automatically.",
+      "io": "Production schedule → packing list per delivery",
+      "cadence": "On each schedule export",
+      "stages": [
+        [
+          "TRIGGER",
+          "Schedule exported",
+          "New production schedule lands in the folder."
+        ],
+        [
+          "PARSE",
+          "Read door sets",
+          "Pulls door, frame and hardware lines per job."
+        ],
+        [
+          "RULES",
+          "Apply SDS rules",
+          "Seals, batwing and firtree columns, frame extensions."
+        ],
+        [
+          "BUILD",
+          "Draft packing lists",
+          "One list per delivery, grouped by site."
+        ],
+        [
+          "CHECK",
+          "Human review",
+          "I check and approve before issue."
+        ],
+        [
+          "OUTPUT",
+          "Issue to site",
+          "Final lists saved and sent with the delivery."
+        ]
+      ]
+    },
+    {
+      "code": "A-02",
+      "name": "Delivery Pulse",
+      "tag": "Live delivery tracking that writes its own KPI report.",
+      "desc": "Keeps the booking planner and KPIs in sync, then drafts the weekly delivery report.",
+      "io": "Booking planner → weekly KPI report",
+      "cadence": "Daily sync · weekly report",
+      "stages": [
+        [
+          "TRIGGER",
+          "Booking updated",
+          "A delivery is booked, moved or completed."
+        ],
+        [
+          "MATCH",
+          "Link to job",
+          "Ties each delivery to its job number."
+        ],
+        [
+          "MEASURE",
+          "Calculate KPIs",
+          "On-time rate, volumes and late deliveries."
+        ],
+        [
+          "CHECK",
+          "Flag exceptions",
+          "Anything late or missing comes to me."
+        ],
+        [
+          "OUTPUT",
+          "Weekly report",
+          "Charts and summary ready to send."
+        ]
+      ]
+    },
+    {
+      "code": "A-03",
+      "name": "Monday Run-through",
+      "tag": "The weekly project review, prepared before I log on.",
+      "desc": "Pulls every active job together each Monday so the team review starts with the facts.",
+      "io": "Active job list → review brief",
+      "cadence": "Mondays, before the team meeting",
+      "stages": [
+        [
+          "TRIGGER",
+          "Monday morning",
+          "Runs on a weekly schedule."
+        ],
+        [
+          "GATHER",
+          "Pull active jobs",
+          "Every live job number and its status."
+        ],
+        [
+          "COMPARE",
+          "Progress vs plan",
+          "What moved, what stalled since last week."
+        ],
+        [
+          "CHECK",
+          "Flag at-risk jobs",
+          "I confirm what goes on the agenda."
+        ],
+        [
+          "OUTPUT",
+          "Review brief",
+          "One page for the team run-through."
+        ]
       ]
     }
   ]
