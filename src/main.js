@@ -6,6 +6,20 @@ import data from './data/projects.json';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// escape, then mark any [placeholder] so it shows up red until it's filled in
+const fill = (s) => esc(s).replace(/\[[^\]]+\]/g, (m) => `<span class="todo">${m}</span>`);
+const block = (b) => {
+  if (b.type === 'text') return `<p>${fill(b.text)}</p>`;
+  if (b.type === 'list') return `<ul class="b-list">${b.items.map((i) => `<li>${fill(i)}</li>`).join('')}</ul>`;
+  if (b.type === 'timeline') return `<ol class="b-time">${b.items.map((r) => `
+    <li><p class="when">${fill(r.dates)}</p><h3>${fill(r.role)}</h3><p class="org">${fill(r.org)}</p>
+    <ul>${(r.points || []).map((p) => `<li>${fill(p)}</li>`).join('')}</ul></li>`).join('')}</ol>`;
+  if (b.type === 'groups') return `<div class="b-groups">${b.groups.map((g) => `
+    <section><h3>${fill(g.name)}</h3><p class="tags">${g.items.map((i) => `<span>${fill(i)}</span>`).join('')}</p></section>`).join('')}</div>`;
+  if (b.type === 'links') return `<dl class="b-links">${b.items.map((l) => `
+    <div><dt>${esc(l.label)}</dt><dd>${l.href ? `<a href="${esc(l.href)}" target="_blank" rel="noopener">${fill(l.value)}</a>` : fill(l.value)}</dd></div>`).join('')}</dl>`;
+  return '';
+};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const SVGNS = 'http://www.w3.org/2000/svg';
 const NAME = 'Jonathan Palmer';
@@ -17,11 +31,18 @@ const B = Object.fromEntries(branches.map((b) => [b.id, b]));
 const kids = {};
 branches.forEach((b) => (kids[b.id] = []));
 data.about.forEach((a) => kids.about.push({ ...a, branch: 'about', kind: 'about' }));
-data.projects.forEach((p) => kids[p.branch] && kids[p.branch].push({ ...p, kind: 'project' }));
+const seen = new Set();
+data.projects.forEach((p) => {
+  // catch the common slips when adding a project by hand
+  const bad = !p.id || !p.title || !B[p.branch] || seen.has(p.id);
+  if (bad) { console.warn(`projects.json: skipped "${p.title || p.id}" (needs a unique id, a title and a branch of ${branches.map((b) => b.id).filter((b) => b !== 'about').join(', ')})`); return; }
+  seen.add(p.id);
+  kids[p.branch].push({ tags: [], writeup: {}, status: 'live', summary: '', ...p, kind: 'project' });
+});
 const prefix = { about: 'A', work: 'W', games: 'G', misc: 'X' };
 Object.entries(kids).forEach(([bid, list]) => list.forEach((k, i) => (k.ref = (prefix[bid] || 'P') + String(i + 1).padStart(2, '0'))));
 const findKid = (bid, id) => (kids[bid] || []).find((k) => k.id === id);
-const total = data.projects.length;
+const total = seen.size;
 
 /* ---------- state + routing (#/work/pm-board) ---------- */
 let state = { branch: null, item: null };
@@ -257,7 +278,7 @@ function openPanel(prev) {
   $('#panel-title').textContent = k.title;
   document.title = `${k.title} · ${NAME}`;
   const w = k.writeup || {};
-  const para = (t) => `<p${/^\[/.test(t || '') ? ' class="todo"' : ''}>${esc(t)}</p>`;
+  const para = (t) => `<p>${fill(t || '[Add this]')}</p>`;
   if (k.kind === 'project') {
     fullBtn.hidden = !k.demo;
     if (k.demo) fullBtn.href = k.demo;
@@ -274,7 +295,15 @@ function openPanel(prev) {
       </article>`;
   } else {
     fullBtn.hidden = true;
-    panelBody.innerHTML = `<article class="notes about"><p class="lead">${esc(k.summary)}</p><p class="todo">This section gets filled in at checkpoint 2.</p></article>`;
+    panelBody.innerHTML = `
+      <nav class="about-nav" aria-label="About me sections">${kids.about.map((a) => `
+        <button type="button" data-id="${a.id}"${a.id === k.id ? ' aria-current="true"' : ''}><span class="k-ref">${a.ref}</span>${esc(a.title)}</button>`).join('')}
+      </nav>
+      <article class="notes about">
+        <p class="lead">${esc(k.summary)}</p>
+        ${(k.blocks || []).map(block).join('')}
+      </article>`;
+    panelBody.querySelectorAll('.about-nav button').forEach((btn) => btn.addEventListener('click', () => go({ branch: 'about', item: btn.dataset.id })));
   }
   // zoom out of the node that was clicked
   const el = nodes.get(`k:${state.branch}:${state.item}`)?.el;

@@ -1,90 +1,418 @@
 {
-  "_howTo": "To add a project: copy any entry in 'projects', give it a unique id, set 'branch' to work, games or misc, and save. It appears on the tree automatically. 'demo' is a path like /demos/my-tool/ (put the files in public/demos/my-tool/) or a full https:// link. 'thumbnail' is an image in public/thumbs/ shown when there's no live preview. 'status' is live or soon.",
+  "_howTo": "To add a project: copy any entry in 'projects', give it a unique id (lowercase-with-dashes), set 'branch' to work, games or misc, and save. It appears on the tree automatically. 'demo' is a path like /demos/my-tool/ (put the files in public/demos/my-tool/index.html) or a full https:// link. 'thumbnail' is an image path like /thumbs/my-tool.png (put it in public/thumbs/), shown when there is no live preview. 'status' is live or soon. Anything written in [square brackets] shows up in red on the site as a placeholder to fill in.",
   "branches": [
-    { "id": "about", "label": "About me", "short": "About", "color": "#B9A6FF", "blurb": "Career, skills, achievements and how to reach me." },
-    { "id": "work", "label": "Work projects", "short": "Work", "color": "#5FD3E8", "blurb": "Tools I built for the day job in fire door projects." },
-    { "id": "games", "label": "Games", "short": "Games", "color": "#F2B544", "blurb": "Browser games built for fun." },
-    { "id": "misc", "label": "Miscellaneous", "short": "Misc", "color": "#FF8F9E", "blurb": "Side projects for friends and everything else." }
+    {
+      "id": "about",
+      "label": "About me",
+      "short": "About",
+      "color": "#B9A6FF",
+      "blurb": "Career, skills, achievements and how to reach me."
+    },
+    {
+      "id": "work",
+      "label": "Work projects",
+      "short": "Work",
+      "color": "#5FD3E8",
+      "blurb": "Tools I built for the day job in fire door projects."
+    },
+    {
+      "id": "games",
+      "label": "Games",
+      "short": "Games",
+      "color": "#F2B544",
+      "blurb": "Browser games built for fun."
+    },
+    {
+      "id": "misc",
+      "label": "Miscellaneous",
+      "short": "Misc",
+      "color": "#FF8F9E",
+      "blurb": "Side projects for friends and everything else."
+    }
   ],
   "projects": [
     {
-      "id": "pm-board", "branch": "work", "title": "PM Board", "status": "live",
+      "id": "pm-board",
+      "branch": "work",
+      "title": "PM Board",
+      "status": "live",
       "summary": "A project board for tracking jobs, owners and deadlines, in one offline file.",
-      "tags": ["HTML", "JavaScript", "Offline"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "HTML",
+        "JavaScript",
+        "Offline"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[The problem it solved]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "daybook", "branch": "work", "title": "Daybook", "status": "live",
+      "id": "daybook",
+      "branch": "work",
+      "title": "Daybook",
+      "status": "live",
       "summary": "A day planner with colour-coded time blocks for meetings, site calls and focus time.",
-      "tags": ["HTML", "JavaScript", "Offline"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "HTML",
+        "JavaScript",
+        "Offline"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[The problem it solved]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "door-colour-configurator", "branch": "work", "title": "Door colour configurator", "status": "live",
+      "id": "door-colour-configurator",
+      "branch": "work",
+      "title": "Door colour configurator",
+      "status": "live",
       "summary": "Pick frame, door, bead and kickplate colours and watch the door set update live.",
-      "tags": ["UI", "Colour"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "UI",
+        "Colour"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[The problem it solved]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "door-handing-generator", "branch": "work", "title": "Door handing generator", "status": "live",
+      "id": "door-handing-generator",
+      "branch": "work",
+      "title": "Door handing generator",
+      "status": "live",
       "summary": "Draws a door set in plan view: handing, swing direction and emergency release stops.",
-      "tags": ["SVG", "Drawing"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "SVG",
+        "Drawing"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[The problem it solved]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "sds-packing-lists", "branch": "work", "title": "SDS packing list automation", "status": "live",
+      "id": "sds-packing-lists",
+      "branch": "work",
+      "title": "SDS packing list automation",
+      "status": "live",
       "summary": "Turns a production schedule into site-ready packing lists, applying the SDS rules automatically.",
-      "tags": ["Automation", "Rules"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[The problem it solved]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "Automation",
+        "Rules"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[The problem it solved]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "revision-tracker", "branch": "work", "title": "Door schedule revision tracker", "status": "soon",
+      "id": "revision-tracker",
+      "branch": "work",
+      "title": "Door schedule revision tracker",
+      "status": "soon",
       "summary": "Compares two schedule revisions and shows what changed and what each change costs.",
-      "tags": ["Automation", "Schedules"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[The problem it will solve]", "what": "[What it will do]", "how": "[How you're building it]" }
+      "tags": [
+        "Automation",
+        "Schedules"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[The problem it will solve]",
+        "what": "[What it will do]",
+        "how": "[How you're building it]"
+      }
     },
     {
-      "id": "zombie-game", "branch": "games", "title": "Zombie game", "status": "live",
+      "id": "zombie-game",
+      "branch": "games",
+      "title": "Zombie game",
+      "status": "live",
       "summary": "A browser zombie shooter with custom weapons and waves.",
-      "tags": ["Game"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "Game"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[Why you made it]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "geoquest", "branch": "games", "title": "GeoQuest", "status": "live",
+      "id": "geoquest",
+      "branch": "games",
+      "title": "GeoQuest",
+      "status": "live",
       "summary": "Hop around a 3D globe, uncover landmarks and replay real historical battles.",
-      "tags": ["Three.js", "Game"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "Three.js",
+        "Game"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[Why you made it]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "siege", "branch": "games", "title": "Siege", "status": "live",
+      "id": "siege",
+      "branch": "games",
+      "title": "Siege",
+      "status": "live",
       "summary": "Real chess movement against waves of attackers, tower-defence style.",
-      "tags": ["Game", "Chess"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "Game",
+        "Chess"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[Why you made it]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "beerion", "branch": "games", "title": "Beerion", "status": "live",
+      "id": "beerion",
+      "branch": "games",
+      "title": "Beerion",
+      "status": "live",
       "summary": "A trivia game where the rarest correct answer about beers from around the world wins.",
-      "tags": ["Trivia", "Game"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "Trivia",
+        "Game"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[Why you made it]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "social-credit-score", "branch": "misc", "title": "Social Credit Score", "status": "live",
+      "id": "social-credit-score",
+      "branch": "misc",
+      "title": "Social Credit Score",
+      "status": "live",
       "summary": "A friend-group app for handing out fines and holding tribunals.",
-      "tags": ["Mobile", "UI"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "Mobile",
+        "UI"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[Why you made it]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     },
     {
-      "id": "boys-weekend-quiz", "branch": "misc", "title": "Boys weekend quiz", "status": "live",
+      "id": "boys-weekend-quiz",
+      "branch": "misc",
+      "title": "Boys weekend quiz",
+      "status": "live",
       "summary": "A quiz site for a weekend away, with a password-gated results reveal.",
-      "tags": ["Forms", "UI"], "demo": null, "thumbnail": null,
-      "writeup": { "problem": "[Why you made it]", "what": "[What it does]", "how": "[How you built it]" }
+      "tags": [
+        "Forms",
+        "UI"
+      ],
+      "demo": null,
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[Why you made it]",
+        "what": "[What it does]",
+        "how": "[How you built it]"
+      }
     }
   ],
   "about": [
-    { "id": "overview", "title": "Overview", "summary": "Who I am and what I'm working towards." },
-    { "id": "roles", "title": "Role history", "summary": "From production scheduling and logistics to project management." },
-    { "id": "skills", "title": "Skills", "summary": "Project management, specs and drawings, and building tools with AI." },
-    { "id": "achievements", "title": "Achievements", "summary": "[Things you're proud of]" },
-    { "id": "contact", "title": "Contact and CV", "summary": "Email, LinkedIn, GitHub and a CV download." }
+    {
+      "id": "overview",
+      "title": "Overview",
+      "summary": "Who I am and what I'm working towards.",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "I'm a trainee project manager at [Company name], a fire door manufacturer supplying fire-rated door sets to UK hospital and healthcare projects."
+        },
+        {
+          "type": "text",
+          "text": "Day to day I read door schedules and order specs, check floor plans, GA drawings and specifications, and keep certification in order, so every door set that leaves the factory is right for the opening it's going into."
+        },
+        {
+          "type": "text",
+          "text": "Before project management I worked in production scheduling and logistics. That's where I started building my own tools, and I now use AI to build software for the problems I see at work, plus a few games for fun."
+        },
+        {
+          "type": "text",
+          "text": "[One line on the kind of project manager role you're aiming for next.]"
+        }
+      ]
+    },
+    {
+      "id": "roles",
+      "title": "Role history",
+      "summary": "From production scheduling and logistics to project management.",
+      "blocks": [
+        {
+          "type": "timeline",
+          "items": [
+            {
+              "role": "Trainee Project Manager",
+              "org": "[Company name]",
+              "dates": "[Month year] to present",
+              "points": [
+                "Reading door schedules and order specs for hospital and healthcare projects",
+                "Checking floor plans, GA drawings and specifications against orders",
+                "Maintaining certification for fire-rated door sets",
+                "[Anything else you own: clients, project sizes, the team you support]"
+              ]
+            },
+            {
+              "role": "Production scheduling and logistics",
+              "org": "[Company name]",
+              "dates": "[Month year] to [month year]",
+              "points": [
+                "Scheduled production for fire door sets",
+                "Generated SDS packing lists for site deliveries",
+                "Tracked deliveries and reported KPIs to the business",
+                "[A result you're proud of, with a number if you have one]"
+              ]
+            },
+            {
+              "role": "[Earlier role]",
+              "org": "[Company]",
+              "dates": "[Dates]",
+              "points": [
+                "[One or two lines]"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "title": "Skills",
+      "summary": "Project delivery, operations and building tools with AI.",
+      "blocks": [
+        {
+          "type": "groups",
+          "groups": [
+            {
+              "name": "Project delivery",
+              "items": [
+                "Door schedules and order specs",
+                "GA drawings and floor plans",
+                "Specification checks",
+                "Fire door certification",
+                "[Add more]"
+              ]
+            },
+            {
+              "name": "Operations",
+              "items": [
+                "Production scheduling",
+                "Logistics and delivery tracking",
+                "KPI reporting",
+                "Packing lists and site paperwork"
+              ]
+            },
+            {
+              "name": "Tools and building",
+              "items": [
+                "Excel",
+                "HTML, CSS and JavaScript",
+                "Building tools with AI (Claude)",
+                "GitHub and Vercel",
+                "Three.js"
+              ]
+            },
+            {
+              "name": "Qualifications",
+              "items": [
+                "[Qualification or course]",
+                "[Certification]"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "achievements",
+      "title": "Achievements",
+      "summary": "Things I'm proud of.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "[Achievement one, ideally with a number: time saved, errors cut, projects delivered]",
+            "[Achievement two]",
+            "[Achievement three]"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Some of the evidence is on this site: the tools under Work projects are things I built to fix real problems in the job."
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "title": "Contact and CV",
+      "summary": "Email, LinkedIn, GitHub and a CV download.",
+      "blocks": [
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "Email",
+              "value": "[you@example.com]",
+              "href": null
+            },
+            {
+              "label": "LinkedIn",
+              "value": "[LinkedIn profile link]",
+              "href": null
+            },
+            {
+              "label": "GitHub",
+              "value": "github.com/JonPalmerCode",
+              "href": "https://github.com/JonPalmerCode"
+            },
+            {
+              "label": "CV",
+              "value": "[Add cv.pdf to the public folder and link it here]",
+              "href": null
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
