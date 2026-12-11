@@ -36,11 +36,11 @@
         "JavaScript",
         "Offline"
       ],
-      "demo": null,
+      "demo": "/demos/pm-board/",
       "thumbnail": null,
       "writeup": {
         "problem": "[The problem it solved]",
-        "what": "[What it does]",
+        "what": "Each project is a row of colour-coded blocks (tasks, milestones, decisions, risks) that you drag into order and click to cycle status. Rows can be starred, archived and searched, there is a contractors page and a free-form notes canvas, and everything saves in the browser with JSON export and import.",
         "how": "[How you built it]"
       }
     },
@@ -56,11 +56,11 @@
         "JavaScript",
         "Offline"
       ],
-      "demo": null,
+      "demo": "/demos/daybook/",
       "thumbnail": null,
       "writeup": {
         "problem": "[The problem it solved]",
-        "what": "[What it does]",
+        "what": "A 24-hour timeline across the page. Drag to sketch a block, then move or resize it; overlaps stack into lanes so you can see whether the day fits. Each date is saved separately, with a live now-marker and JSON export and import.",
         "how": "[How you built it]"
       }
     },
@@ -105,21 +105,48 @@
     {
       "id": "sds-packing-lists",
       "branch": "work",
-      "title": "SDS packing list automation",
-      "code": "SD",
+      "title": "Site packing lists, built with AI",
+      "code": "PL",
       "status": "live",
-      "summary": "Turns a production schedule into site-ready packing lists, applying the SDS rules automatically.",
+      "summary": "How I turned fire door production schedules into site packing lists with Claude, rule by rule.",
       "tags": [
-        "Automation",
+        "Process",
+        "AI-assisted",
         "Rules"
       ],
       "demo": null,
       "thumbnail": null,
       "writeup": {
-        "problem": "[The problem it solved]",
-        "what": "[What it does]",
-        "how": "[How you built it]"
-      }
+        "problem": "[Why packing lists were slow or error-prone by hand]",
+        "what": "Rather than a tool, this is a repeatable way of working: I give Claude the production schedule and a precise set of packing rules, and it produces a packing list for each delivery that I check before it goes to site.",
+        "how": "I wrote the rules down once, tested them against real jobs, and tightened them wherever the output was wrong, until the lists came out right first time."
+      },
+      "process": [
+        {
+          "title": "Read the production schedule",
+          "detail": "Pull every door set for the delivery: leaves, frames, sizes and ironmongery."
+        },
+        {
+          "title": "Count the joinery",
+          "detail": "Architraves per door set, and doorstops rounded up to whole lengths."
+        },
+        {
+          "title": "Work out the consumables",
+          "detail": "Foam tape and grip adhesive from fixed formulas, so nothing is guessed."
+        },
+        {
+          "title": "Add fire-stopping where specified",
+          "detail": "Lead-lined intumescent and Norseal only on the door sets whose spec calls for them."
+        },
+        {
+          "title": "Fixings only on an explicit Yes",
+          "detail": "Batwing and firtree columns go on the list only when the schedule says Yes, never by default."
+        },
+        {
+          "title": "Check, then issue to site",
+          "detail": "I review each list against the schedule before it goes out with the delivery."
+        }
+      ]
     },
     {
       "id": "revision-tracker",
@@ -185,16 +212,36 @@
       "title": "Siege",
       "code": "SG",
       "status": "live",
-      "summary": "Real chess movement against waves of attackers, tower-defence style.",
+      "summary": "Real chess movement against waves of zombie chess pieces, tower-defence style, over five levels.",
       "tags": [
         "Game",
         "Chess"
       ],
-      "demo": null,
+      "demo": "/demos/siege/",
       "thumbnail": null,
       "writeup": {
         "problem": "[Why you made it]",
-        "what": "[What it does]",
+        "what": "You start with a full chess army and hold the line against five waves per level. Zombie pieces move by real chess rules, the enemy gets smarter each level, and you can switch between move-paced and real-time pacing.",
+        "how": "[How you built it]"
+      }
+    },
+    {
+      "id": "vanguard",
+      "branch": "games",
+      "title": "Vanguard",
+      "code": "VG",
+      "status": "live",
+      "summary": "Siege's sister mode: start with only a King and buy real chess pieces with the material you win.",
+      "tags": [
+        "Game",
+        "Chess",
+        "Economy"
+      ],
+      "demo": "/demos/vanguard/",
+      "thumbnail": null,
+      "writeup": {
+        "problem": "[Why you made it]",
+        "what": "You begin with a lone King. Capturing zombie pieces earns material, which you spend on pawns, knights, bishops, rooks and queens to deploy on your back rows. Every fifth wave brings a boss: a Necromancer Pawn that raises more pawns, or a Jester that turns invisible.",
         "how": "[How you built it]"
       }
     },
@@ -307,7 +354,7 @@
               "dates": "[Month year] to [month year]",
               "points": [
                 "Scheduled production for fire door sets",
-                "Generated SDS packing lists for site deliveries",
+                "Produced packing lists for site deliveries",
                 "Tracked deliveries and reported KPIs to the business",
                 "[A result you're proud of, with a number if you have one]"
               ]
@@ -402,22 +449,26 @@
             {
               "label": "Email",
               "value": "[you@example.com]",
-              "href": null
+              "href": null,
+              "points": []
             },
             {
               "label": "LinkedIn",
               "value": "[LinkedIn profile link]",
-              "href": null
+              "href": null,
+              "points": []
             },
             {
               "label": "GitHub",
               "value": "github.com/JonPalmerCode",
-              "href": "https://github.com/JonPalmerCode"
+              "href": "https://github.com/JonPalmerCode",
+              "points": []
             },
             {
               "label": "CV",
               "value": "[Add cv.pdf to the public folder and link it here]",
-              "href": null
+              "href": null,
+              "points": []
             }
           ]
         }
@@ -427,9 +478,9 @@
   "automations": [
     {
       "code": "A-01",
-      "name": "SDS Packing Engine",
+      "name": "Packing List Engine",
       "tag": "Production schedule in, site-ready packing lists out.",
-      "desc": "Builds every packing list straight from the production schedule, applying the SDS rules automatically.",
+      "desc": "Builds every packing list straight from the production schedule, applying the packing rules automatically.",
       "io": "Production schedule → packing list per delivery",
       "cadence": "On each schedule export",
       "stages": [
@@ -445,7 +496,7 @@
         ],
         [
           "RULES",
-          "Apply SDS rules",
+          "Apply packing rules",
           "Seals, batwing and firtree columns, frame extensions."
         ],
         [

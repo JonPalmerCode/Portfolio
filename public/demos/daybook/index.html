@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Daybook</title>
+<style>
+  :root{
+    --paper:#F6F4EE;
+    --paper-2:#FDFCF9;
+    --ink:#232A36;
+    --ink-soft:#6B7280;
+    --rule:#D8D2C2;
+    --rule-strong:#B7AE97;
+    --card:#FFFFFF;
+    --border:#E6E1D3;
+    --accent:#2A5FE0;
+    --accent-soft:#DCE6FF;
+    --danger:#C6403A;
+    --radius:10px;
+    --lane-h:60px;
+    --lane-h-mobile:52px;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  .app{max-width:1400px;margin:0 auto;padding:18px 16px 0;}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:14px;
+    padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:16px;
+  }
+  .brand{display:flex;align-items:baseline;gap:8px;margin-right:auto;}
+  .brand h1{
+    font-size:1.5rem;margin:0;letter-spacing:-0.02em;font-weight:800;
+  }
+  .brand .tick{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.72rem;color:var(--ink-soft);letter-spacing:.08em;text-transform:uppercase;
+  }
+  .date-nav{display:flex;align-items:center;gap:6px;}
+  .date-nav button{
+    width:34px;height:34px;border-radius:8px;border:1px solid var(--border);
+    background:var(--card);font-size:1rem;cursor:pointer;color:var(--ink);
+  }
+  .date-nav button:hover{border-color:var(--accent);color:var(--accent);}
+  #datePicker{
+    font-family:inherit;font-size:.9rem;border:1px solid var(--border);
+    border-radius:8px;padding:7px 8px;background:var(--card);color:var(--ink);
+  }
+  #todayBtn{
+    width:auto;padding:0 12px;font-size:.82rem;font-weight:600;
+  }
+  .actions{display:flex;gap:8px;}
+  .actions button{
+    border:1px solid var(--border);background:var(--card);border-radius:8px;
+    padding:8px 12px;font-size:.85rem;cursor:pointer;color:var(--ink);font-weight:600;
+    font-family:inherit;
+  }
+  .actions button:hover{border-color:var(--accent);color:var(--accent);}
+  .actions .primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .actions .primary:hover{opacity:.9;color:#fff;}
+
+  /* ---------- summary strip ---------- */
+  .summary{
+    display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px;
+    font-size:.82rem;color:var(--ink-soft);
+  }
+  .summary b{color:var(--ink);font-weight:700;}
+  .summary .dot{
+    display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;position:relative;top:-1px;
+  }
+
+  /* ---------- timeline ---------- */
+  .timeline-wrap{
+    background:var(--paper-2);border:1px solid var(--border);border-radius:14px;
+    padding:14px 16px 18px;overflow:hidden;
+  }
+  .ruler{
+    position:relative;height:34px;margin-bottom:4px;
+    border-bottom:2px solid var(--rule-strong);
+  }
+  .tick{
+    position:absolute;top:0;bottom:0;width:0;
+  }
+  .tick::before{
+    content:"";position:absolute;bottom:0;left:0;width:1px;height:10px;background:var(--rule-strong);
+  }
+  .tick.minor::before{height:5px;background:var(--rule);}
+  .tick .lbl{
+    position:absolute;bottom:14px;left:0;transform:translateX(-50%);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.68rem;color:var(--ink-soft);white-space:nowrap;
+  }
+  .tick:first-child .lbl{transform:translateX(0);}
+  .tick.hour24 .lbl{transform:translateX(-100%);}
+
+  .track{
+    position:relative;
+    background:
+      repeating-linear-gradient(to right, transparent, transparent calc(100%/48 - 1px), var(--rule) calc(100%/48 - 1px), var(--rule) calc(100%/48));
+    border-radius:8px;
+    min-height:var(--lane-h);
+    touch-action:none;
+    cursor:crosshair;
+  }
+  .track::before{ /* subtle every-2hr shading for readability */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background: repeating-linear-gradient(to right,
+      rgba(0,0,0,0.018) 0, rgba(0,0,0,0.018) calc(100%/12),
+      transparent calc(100%/12), transparent calc(100%/6));
+    border-radius:8px;
+  }
+  .now-line{
+    position:absolute;top:-34px;bottom:0;width:2px;background:var(--danger);z-index:5;pointer-events:none;
+  }
+  .now-line::before{
+    content:"";position:absolute;top:0;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger);
+  }
+
+  .block{
+    position:absolute;border-radius:8px;color:#fff;
+    padding:6px 9px;overflow:hidden;cursor:grab;
+    box-shadow:0 1px 2px rgba(0,0,0,.15);
+    border:1px solid rgba(0,0,0,.08);
+    user-select:none;
+  }
+  .block:active{cursor:grabbing;}
+  .block .t{font-weight:700;font-size:.8rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .block .s{font-size:.68rem;opacity:.9;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap;}
+  .block .handle{
+    position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;
+  }
+  .block .handle.left{left:0;}
+  .block .handle.right{right:0;}
+  .ghost{
+    position:absolute;border-radius:8px;background:var(--accent-soft);
+    border:1.5px dashed var(--accent);pointer-events:none;z-index:8;
+  }
+  .ghost .glbl{
+    position:absolute;top:-22px;left:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.7rem;color:var(--accent);white-space:nowrap;font-weight:700;
+  }
+
+  /* ---------- legend ---------- */
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:.78rem;color:var(--ink-soft);}
+  .legend .item{display:flex;align-items:center;gap:6px;}
+  .legend .sw{width:10px;height:10px;border-radius:3px;}
+
+  .empty-hint{
+    text-align:center;color:var(--ink-soft);font-size:.85rem;padding:14px 0 2px;
+  }
+
+  /* ---------- modal ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(30,25,15,.35);
+    display:none;align-items:center;justify-content:center;z-index:50;padding:16px;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal{
+    background:var(--card);border-radius:14px;padding:20px;width:100%;max-width:380px;
+    box-shadow:0 20px 50px rgba(0,0,0,.25);
+  }
+  .modal h2{margin:0 0 14px;font-size:1.1rem;}
+  .modal label{
+    display:block;font-size:.76rem;font-weight:700;color:var(--ink-soft);
+    text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;margin-top:12px;
+  }
+  .modal input[type=text]{
+    width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;
+    font-size:.95rem;font-family:inherit;color:var(--ink);background:var(--paper-2);
+  }
+  .time-row{display:flex;gap:10px;}
+  .time-row > div{flex:1;}
+  .modal input[type=time]{
+    width:100%;padding:8px 8px;border:1px solid var(--border);border-radius:8px;
+    font-size:.9rem;font-family:inherit;background:var(--paper-2);color:var(--ink);
+  }
+  .color-picker{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  .swatch{
+    width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;
+  }
+  .swatch.selected{border-color:var(--ink);box-shadow:0 0 0 2px var(--card);}
+  .modal-actions{display:flex;align-items:center;gap:8px;margin-top:20px;}
+  .modal-actions .spacer{flex:1;}
+  .modal-actions button{
+    padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);
+    font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;color:var(--ink);
+  }
+  .modal-actions .primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .modal-actions .danger{color:var(--danger);border-color:var(--danger);margin-right:auto;background:transparent;}
+  .err{color:var(--danger);font-size:.75rem;margin-top:8px;display:none;}
+
+  @media (max-width:640px){
+    :root{--lane-h:52px;}
+    .brand h1{font-size:1.2rem;}
+    .actions button{padding:8px 9px;font-size:.78rem;}
+    .tick .lbl{font-size:.6rem;}
+    .tick:nth-child(odd):not(.hour24) .lbl{display:none;}
+    .topbar{gap:10px;}
+    .date-nav{order:3;width:100%;justify-content:space-between;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <h1>Daybook</h1>
+      <span class="tick">00:00 — 24:00</span>
+    </div>
+    <div class="date-nav">
+      <button id="prevDay" aria-label="Previous day">‹</button>
+      <input type="date" id="datePicker">
+      <button id="todayBtn">Today</button>
+      <button id="nextDay" aria-label="Next day">›</button>
+    </div>
+    <div class="actions">
+      <button id="addBlockBtn" class="primary">+ Add block</button>
+      <button id="exportBtn">Export</button>
+      <button id="importBtn">Import</button>
+      <input type="file" id="importFile" hidden accept="application/json">
+    </div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="timeline-wrap">
+    <div class="ruler" id="ruler"></div>
+    <div class="track" id="track"></div>
+  </div>
+  <div class="empty-hint" id="emptyHint">Drag across the timeline to sketch a block, or tap "+ Add block".</div>
+
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h2 id="modalTitle">New block</h2>
+    <label for="blockTitleInput">Title</label>
+    <input id="blockTitleInput" type="text" maxlength="60" placeholder="e.g. Work, Dentist, Gym">
+    <div class="time-row">
+      <div>
+        <label for="blockStartInput">Start</label>
+        <input id="blockStartInput" type="time" step="900">
+      </div>
+      <div>
+        <label for="blockEndInput">End</label>
+        <input id="blockEndInput" type="time" step="900">
+      </div>
+    </div>
+    <label>Colour</label>
+    <div class="color-picker" id="colorPicker"></div>
+    <div class="err" id="modalErr"></div>
+    <div class="modal-actions">
+      <button id="deleteBlockBtn" class="danger" style="display:none;">Delete</button>
+      <div class="spacer"></div>
+      <button id="cancelBtn">Cancel</button>
+      <button id="saveBlockBtn" class="primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "daybook-data-v1";
+  var DAY_MIN = 1440;
+  var SNAP = 15; // minutes
+  var COLORS = [
+    {name:"Ocean",   hex:"#2A5FE0"},
+    {name:"Teal",    hex:"#0D9488"},
+    {name:"Violet",  hex:"#7C3AED"},
+    {name:"Rose",    hex:"#E11D48"},
+    {name:"Amber",   hex:"#C2740A"},
+    {name:"Emerald", hex:"#059669"},
+    {name:"Slate",   hex:"#475569"},
+    {name:"Pink",    hex:"#D6338C"}
+  ];
+
+  var state = {
+    date: formatDateKey(new Date()),
+    data: loadData(),
+    editingId: null,
+    selectedColor: COLORS[0].hex
+  };
+
+  // ---------- storage ----------
+  function loadData(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+      // portfolio copy: a made-up sample day the first time someone opens it
+      var t = formatDateKey(new Date()), o = {};
+      o[t] = [
+        {id:"s1", title:"Work", start:480, end:1020, color:"#2A5FE0"},
+        {id:"s2", title:"Site meeting", start:600, end:690, color:"#C2740A"},
+        {id:"s3", title:"Gym", start:1065, end:1140, color:"#059669"},
+        {id:"s4", title:"Dinner with friends", start:1170, end:1290, color:"#D6338C"}
+      ];
+      return o;
+    }catch(e){ return {}; }
+  }
+  function saveData(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); }catch(e){}
+  }
+  function blocksForDate(dateKey){
+    if(!state.data[dateKey]) state.data[dateKey] = [];
+    return state.data[dateKey];
+  }
+
+  // ---------- date helpers ----------
+  function formatDateKey(d){
+    var y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), day=String(d.getDate()).padStart(2,"0");
+    return y+"-"+m+"-"+day;
+  }
+  function keyToDate(key){
+    var p=key.split("-"); return new Date(parseInt(p[0]),parseInt(p[1])-1,parseInt(p[2]));
+  }
+  function shiftDate(days){
+    var d = keyToDate(state.date);
+    d.setDate(d.getDate()+days);
+    state.date = formatDateKey(d);
+    render();
+  }
+  function minutesToLabel(mins){
+    mins = ((mins % DAY_MIN)+DAY_MIN)%DAY_MIN;
+    var h=Math.floor(mins/60), m=mins%60;
+    var period = h<12?"am":"pm";
+    var h12 = h%12; if(h12===0) h12=12;
+    return h12 + (m? ":"+String(m).padStart(2,"0") : "") + period;
+  }
+  function minutesToTimeInput(mins){
+    var h=Math.floor(mins/60), m=mins%60;
+    return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+  }
+  function timeInputToMinutes(str){
+    var p = str.split(":");
+    return parseInt(p[0])*60 + parseInt(p[1]);
+  }
+  function snap(mins){ return Math.round(mins/SNAP)*SNAP; }
+  function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+
+  // ---------- ruler ----------
+  var rulerEl = document.getElementById("ruler");
+  function buildRuler(){
+    rulerEl.innerHTML="";
+    for(var h=0; h<=24; h++){
+      var tick = document.createElement("div");
+      tick.className = "tick" + (h===24?" hour24":"");
+      tick.style.left = (h/24*100)+"%";
+      var lbl = document.createElement("span");
+      lbl.className="lbl";
+      lbl.textContent = h===0 ? "12am" : (h===24 ? "12am" : (h<12? h+"am" : (h===12?"12pm":(h-12)+"pm")));
+      tick.appendChild(lbl);
+      rulerEl.appendChild(tick);
+      if(h<24){
+        var minor = document.createElement("div");
+        minor.className="tick minor";
+        minor.style.left = ((h+0.5)/24*100)+"%";
+        rulerEl.appendChild(minor);
+      }
+    }
+  }
+
+  // ---------- lane assignment ----------
+  function assignLanes(blocks){
+    var sorted = blocks.slice().sort(function(a,b){ return a.start-b.start || a.end-b.end; });
+    var laneEnds = []; // end time of last block in each lane
+    sorted.forEach(function(b){
+      var placed=false;
+      for(var i=0;i<laneEnds.length;i++){
+        if(b.start >= laneEnds[i]){ b._lane=i; laneEnds[i]=b.end; placed=true; break; }
+      }
+      if(!placed){ b._lane = laneEnds.length; laneEnds.push(b.end); }
+    });
+    return laneEnds.length || 1;
+  }
+
+  // ---------- render ----------
+  var trackEl = document.getElementById("track");
+  var datePicker = document.getElementById("datePicker");
+  var summaryEl = document.getElementById("summary");
+  var legendEl = document.getElementById("legend");
+  var emptyHint = document.getElementById("emptyHint");
+  var nowTimer = null;
+
+  function render(){
+    datePicker.value = state.date;
+    var blocks = blocksForDate(state.date);
+    var laneCount = assignLanes(blocks);
+    var mobile = window.innerWidth <= 640;
+    var laneH = mobile ? 52 : 60;
+    trackEl.style.minHeight = (laneCount*laneH + 8) + "px";
+
+    trackEl.innerHTML="";
+    emptyHint.style.display = blocks.length ? "none" : "block";
+
+    blocks.forEach(function(b){
+      var el = document.createElement("div");
+      el.className="block";
+      el.dataset.id=b.id;
+      el.style.left = (b.start/DAY_MIN*100)+"%";
+      el.style.width = Math.max(((b.end-b.start)/DAY_MIN*100),1.2)+"%";
+      el.style.top = (b._lane*laneH+4)+"px";
+      el.style.height = (laneH-8)+"px";
+      el.style.background = b.color;
+      el.innerHTML =
+        '<span class="t">'+escapeHtml(b.title||"Untitled")+'</span><br>'+
+        '<span class="s">'+minutesToLabel(b.start)+' – '+minutesToLabel(b.end)+'</span>'+
+        '<div class="handle left" data-edge="start"></div>'+
+        '<div class="handle right" data-edge="end"></div>';
+      el.title = (b.title||"Untitled")+"  "+minutesToLabel(b.start)+" – "+minutesToLabel(b.end);
+      trackEl.appendChild(el);
+      attachBlockEvents(el, b.id);
+    });
+
+    // current time marker
+    var today = formatDateKey(new Date());
+    var existing = document.querySelector(".now-line");
+    if(existing) existing.remove();
+    if(state.date === today){
+      var now = new Date();
+      var mins = now.getHours()*60+now.getMinutes();
+      var line = document.createElement("div");
+      line.className="now-line";
+      line.style.left = (mins/DAY_MIN*100)+"%";
+      trackEl.appendChild(line);
+    }
+
+    renderSummary(blocks, laneCount);
+    renderLegend();
+  }
+
+  function renderSummary(blocks, laneCount){
+    var totalMin = 0;
+    blocks.forEach(function(b){ totalMin += (b.end-b.start); });
+    var freeMin = DAY_MIN - totalMin;
+    var d = keyToDate(state.date);
+    var dayLabel = d.toLocaleDateString(undefined,{weekday:"long", month:"short", day:"numeric"});
+    var html = '<span><b>'+dayLabel+'</b></span>';
+    html += '<span>'+blocks.length+' block'+(blocks.length===1?"":"s")+'</span>';
+    html += '<span>'+ (totalMin/60).toFixed(1) +'h scheduled &middot; '+(freeMin/60).toFixed(1)+'h free</span>';
+    if(laneCount>1) html += '<span style="color:#C2740A;font-weight:600;">'+laneCount+' overlapping at once — check it fits</span>';
+    summaryEl.innerHTML = html;
+  }
+
+  function renderLegend(){
+    legendEl.innerHTML = COLORS.map(function(c){
+      return '<span class="item"><span class="sw" style="background:'+c.hex+'"></span>'+c.name+'</span>';
+    }).join("");
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  // ---------- modal ----------
+  var backdrop = document.getElementById("modalBackdrop");
+  var modalTitle = document.getElementById("modalTitle");
+  var titleInput = document.getElementById("blockTitleInput");
+  var startInput = document.getElementById("blockStartInput");
+  var endInput = document.getElementById("blockEndInput");
+  var colorPicker = document.getElementById("colorPicker");
+  var deleteBtn = document.getElementById("deleteBlockBtn");
+  var modalErr = document.getElementById("modalErr");
+
+  function buildColorPicker(){
+    colorPicker.innerHTML = COLORS.map(function(c){
+      return '<span class="swatch" data-hex="'+c.hex+'" style="background:'+c.hex+'" title="'+c.name+'"></span>';
+    }).join("");
+    Array.prototype.forEach.call(colorPicker.querySelectorAll(".swatch"), function(sw){
+      sw.addEventListener("click", function(){
+        state.selectedColor = sw.dataset.hex;
+        highlightSwatch();
+      });
+    });
+  }
+  function highlightSwatch(){
+    Array.prototype.forEach.call(colorPicker.querySelectorAll(".swatch"), function(sw){
+      sw.classList.toggle("selected", sw.dataset.hex===state.selectedColor);
+    });
+  }
+
+  function openModal(opts){
+    // opts: {id, title, start, end, color} or {start, end} for new
+    modalErr.style.display="none";
+    if(opts.id){
+      modalTitle.textContent="Edit block";
+      deleteBtn.style.display="inline-block";
+      state.editingId = opts.id;
+    }else{
+      modalTitle.textContent="New block";
+      deleteBtn.style.display="none";
+      state.editingId = null;
+    }
+    titleInput.value = opts.title || "";
+    startInput.value = minutesToTimeInput(clamp(opts.start,0,DAY_MIN-SNAP));
+    endInput.value = minutesToTimeInput(clamp(opts.end,SNAP,DAY_MIN));
+    state.selectedColor = opts.color || nextColor();
+    highlightSwatch();
+    backdrop.classList.add("open");
+    setTimeout(function(){ titleInput.focus(); }, 30);
+  }
+  function nextColor(){
+    var blocks = blocksForDate(state.date);
+    return COLORS[blocks.length % COLORS.length].hex;
+  }
+  function closeModal(){
+    backdrop.classList.remove("open");
+    state.editingId = null;
+  }
+
+  document.getElementById("addBlockBtn").addEventListener("click", function(){
+    openModal({start:9*60, end:10*60});
+  });
+  document.getElementById("cancelBtn").addEventListener("click", closeModal);
+  backdrop.addEventListener("click", function(e){ if(e.target===backdrop) closeModal(); });
+
+  document.getElementById("saveBlockBtn").addEventListener("click", function(){
+    var title = titleInput.value.trim();
+    var s = timeInputToMinutes(startInput.value);
+    var e = timeInputToMinutes(endInput.value);
+    if(!title){ modalErr.textContent="Give the block a title."; modalErr.style.display="block"; return; }
+    if(e<=s){ modalErr.textContent="End time must be after start time."; modalErr.style.display="block"; return; }
+    var blocks = blocksForDate(state.date);
+    if(state.editingId){
+      var b = blocks.find(function(x){return x.id===state.editingId;});
+      if(b){ b.title=title; b.start=s; b.end=e; b.color=state.selectedColor; }
+    }else{
+      blocks.push({id: "b"+Date.now()+Math.random().toString(16).slice(2), title:title, start:s, end:e, color:state.selectedColor});
+    }
+    saveData();
+    closeModal();
+    render();
+  });
+
+  deleteBtn.addEventListener("click", function(){
+    if(!state.editingId) return;
+    var blocks = blocksForDate(state.date);
+    var idx = blocks.findIndex(function(x){return x.id===state.editingId;});
+    if(idx>-1) blocks.splice(idx,1);
+    saveData();
+    closeModal();
+    render();
+  });
+
+  // ---------- date nav ----------
+  document.getElementById("prevDay").addEventListener("click", function(){ shiftDate(-1); });
+  document.getElementById("nextDay").addEventListener("click", function(){ shiftDate(1); });
+  document.getElementById("todayBtn").addEventListener("click", function(){ state.date=formatDateKey(new Date()); render(); });
+  datePicker.addEventListener("change", function(){ if(datePicker.value){ state.date=datePicker.value; render(); } });
+
+  // ---------- export / import ----------
+  document.getElementById("exportBtn").addEventListener("click", function(){
+    var blob = new Blob([JSON.stringify(state.data,null,2)], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "daybook-export-"+formatDateKey(new Date())+".json";
+    a.click();
+  });
+  document.getElementById("importBtn").addEventListener("click", function(){
+    document.getElementById("importFile").click();
+  });
+  document.getElementById("importFile").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var imported = JSON.parse(reader.result);
+        Object.keys(imported).forEach(function(k){ state.data[k]=imported[k]; });
+        saveData();
+        render();
+      }catch(err){
+        alert("Could not read that file — make sure it's a Daybook export.");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value="";
+  });
+
+  // ---------- drag to create on empty track ----------
+  var dragging = null; // {mode:'create'|'move'|'resize', ...}
+  var ghost = null;
+
+  trackEl.addEventListener("pointerdown", function(e){
+    if(e.target !== trackEl) return; // only empty area
+    var rect = trackEl.getBoundingClientRect();
+    var startMin = snap(clamp((e.clientX-rect.left)/rect.width*DAY_MIN,0,DAY_MIN));
+    dragging = {mode:"create", originMin:startMin, moved:false};
+    ghost = document.createElement("div");
+    ghost.className="ghost";
+    ghost.innerHTML = '<span class="glbl"></span>';
+    trackEl.appendChild(ghost);
+    updateGhost(startMin, startMin+SNAP);
+    trackEl.setPointerCapture(e.pointerId);
+  });
+
+  trackEl.addEventListener("pointermove", function(e){
+    if(!dragging || dragging.mode!=="create") return;
+    dragging.moved = true;
+    var rect = trackEl.getBoundingClientRect();
+    var curMin = snap(clamp((e.clientX-rect.left)/rect.width*DAY_MIN,0,DAY_MIN));
+    var s = Math.min(dragging.originMin, curMin);
+    var en = Math.max(dragging.originMin, curMin);
+    if(en-s < SNAP) en = s+SNAP;
+    updateGhost(s,en);
+  });
+
+  window.addEventListener("pointerup", function(e){
+    if(dragging && dragging.mode==="create"){
+      var s = parseInt(ghost.dataset.s), en = parseInt(ghost.dataset.e);
+      ghost.remove(); ghost=null;
+      if(!dragging.moved){
+        // treat as simple click -> default 60min block from snapped point
+        en = Math.min(s+60, DAY_MIN);
+      }
+      openModal({start:s, end:en});
+    }
+    dragging = null;
+  });
+
+  function updateGhost(s,e){
+    ghost.dataset.s=s; ghost.dataset.e=e;
+    ghost.style.left = (s/DAY_MIN*100)+"%";
+    ghost.style.width = ((e-s)/DAY_MIN*100)+"%";
+    ghost.style.top = "4px";
+    ghost.style.height = (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--lane-h"))-8)+"px";
+    ghost.querySelector(".glbl").textContent = minutesToLabel(s)+" – "+minutesToLabel(e);
+  }
+
+  // ---------- move / resize existing blocks ----------
+  function attachBlockEvents(el, id){
+    el.addEventListener("pointerdown", function(e){
+      e.stopPropagation();
+      var edge = e.target.dataset.edge;
+      var rect = trackEl.getBoundingClientRect();
+      var blocks = blocksForDate(state.date);
+      var b = blocks.find(function(x){return x.id===id;});
+      if(!b) return;
+      dragging = {
+        mode: edge ? "resize" : "move",
+        edge: edge,
+        id: id,
+        startX: e.clientX,
+        origStart: b.start,
+        origEnd: b.end,
+        rectWidth: rect.width,
+        moved:false
+      };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", function(e){
+      if(!dragging || dragging.id!==id) return;
+      dragging.moved = true;
+      var deltaMin = snap((e.clientX-dragging.startX)/dragging.rectWidth*DAY_MIN);
+      var blocks = blocksForDate(state.date);
+      var b = blocks.find(function(x){return x.id===id;});
+      if(!b) return;
+      if(dragging.mode==="move"){
+        var dur = dragging.origEnd-dragging.origStart;
+        var ns = clamp(dragging.origStart+deltaMin,0,DAY_MIN-dur);
+        b.start = ns; b.end = ns+dur;
+      }else if(dragging.edge==="start"){
+        b.start = clamp(Math.min(dragging.origStart+deltaMin, dragging.origEnd-SNAP),0,DAY_MIN);
+      }else{
+        b.end = clamp(Math.max(dragging.origEnd+deltaMin, dragging.origStart+SNAP),0,DAY_MIN);
+      }
+      render();
+    });
+    el.addEventListener("pointerup", function(e){
+      if(!dragging || dragging.id!==id){ return; }
+      var wasMoved = dragging.moved;
+      var mode = dragging.mode;
+      dragging = null;
+      saveData();
+      if(!wasMoved && mode==="move"){
+        var blocks = blocksForDate(state.date);
+        var b = blocks.find(function(x){return x.id===id;});
+        if(b) openModal(b);
+      }else{
+        render();
+      }
+    });
+  }
+
+  window.addEventListener("resize", render);
+
+  // ---------- init ----------
+  buildRuler();
+  buildColorPicker();
+  render();
+  nowTimer = setInterval(render, 60000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PM Board</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-page: #F5F4F0;
+    --bg-card: #FFFFFF;
+    --bg-secondary: #F1EFE8;
+    --border: rgba(0,0,0,0.12);
+    --border-strong: rgba(0,0,0,0.22);
+    --text-primary: #1a1a1a;
+    --text-secondary: #555550;
+    --text-tertiary: #999990;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-page: #1a1a1a;
+      --bg-card: #252525;
+      --bg-secondary: #2e2e2e;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.2);
+      --text-primary: #f0f0ee;
+      --text-secondary: #aaa;
+      --text-tertiary: #666;
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-page);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 1.25rem;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  header h1 { font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+  header span#save-indicator { font-size: 12px; color: var(--text-tertiary); margin-left: auto; }
+
+  .page-tabs { display: flex; gap: 4px; margin-left: 8px; }
+  .page-tab {
+    height: 32px; padding: 0 14px; font-size: 13px; font-weight: 500;
+    border: 0.5px solid var(--border); border-radius: 20px;
+    background: transparent; color: var(--text-tertiary); cursor: pointer;
+    display: flex; align-items: center; gap: 6px; font-family: var(--font);
+    transition: all .15s;
+  }
+  .page-tab:hover { background: var(--bg-secondary); color: var(--text-secondary); }
+  .page-tab.active { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }
+
+  .hint-text { font-size: 12px; color: var(--text-tertiary); display: flex; align-items: center; gap: 6px; }
+
+  /* Canvas page */
+  .canvas-viewport {
+    width: 100%;
+    height: calc(100vh - 170px);
+    overflow: auto;
+    background: var(--bg-card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    position: relative;
+  }
+  .canvas-surface {
+    position: relative;
+    width: 2400px;
+    height: 1600px;
+    background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
+    background-size: 22px 22px;
+    cursor: crosshair;
+  }
+  .canvas-lines {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .canvas-lines line {
+    stroke: var(--text-tertiary);
+    stroke-width: 2;
+  }
+  .canvas-lines line.temp-line { stroke: #378ADD; stroke-dasharray: 5,4; }
+
+  .home-note {
+    position: absolute;
+    width: 168px;
+    min-height: 90px;
+    background: #FFF6CC;
+    border: 1.5px solid #EBDB9A;
+    border-radius: 6px;
+    padding: 10px 10px 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    cursor: grab;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #4A4322;
+    user-select: none;
+    transition: box-shadow .15s;
+  }
+  .home-note:hover { box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .home-note.dragging { cursor: grabbing; opacity: .85; z-index: 50; }
+  .home-note.starred { background: #FFE9A8; border-color: #F0C24B; box-shadow: 0 2px 10px rgba(240,194,75,.35); }
+
+  .home-note textarea {
+    width: 100%; min-height: 50px; border: none; background: transparent;
+    resize: none; font-family: var(--font); font-size: 13px; line-height: 1.4;
+    color: inherit; outline: none; padding: 0; overflow: hidden;
+  }
+  .home-note textarea::placeholder { color: rgba(74,67,34,.4); }
+
+  .home-note-controls {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 6px;
+  }
+  .hn-star, .hn-del {
+    background: none; border: none; cursor: pointer; padding: 2px;
+    color: rgba(74,67,34,.5); display: flex; align-items: center; font-size: 14px;
+  }
+  .hn-star:hover, .hn-star.active { color: #C9881A; }
+  .hn-del:hover { color: #A32D2D; }
+
+  .connector-dot {
+    position: absolute;
+    width: 12px; height: 12px;
+    background: #378ADD;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    cursor: crosshair;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3);
+    opacity: 0;
+    transition: opacity .15s, transform .1s;
+  }
+  .home-note:hover .connector-dot { opacity: 1; }
+  .connector-dot:hover { transform: scale(1.3); }
+  .connector-dot.right  { top: 50%; right: -7px; margin-top: -6px; }
+  .connector-dot.left   { top: 50%; left: -7px; margin-top: -6px; }
+  .connector-dot.top    { top: -7px; left: 50%; margin-left: -6px; }
+  .connector-dot.bottom { bottom: -7px; left: 50%; margin-left: -6px; }
+
+  .line-del-btn {
+    position: absolute;
+    width: 18px; height: 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--text-tertiary);
+    pointer-events: auto;
+  }
+  .line-del-btn:hover { color: #A32D2D; border-color: #A32D2D; background: #FCEBEB; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .toolbar input {
+    height: 36px; padding: 0 10px; font-size: 13px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-card); color: var(--text-primary); font-family: var(--font); outline: none;
+  }
+  .toolbar input:focus { border-color: #378ADD; box-shadow: 0 0 0 2px rgba(55,138,221,0.2); }
+  .toolbar input::placeholder { color: var(--text-tertiary); }
+  #inp-code { width: 120px; }
+  #inp-name { width: 200px; }
+
+  .toolbar button, .tbtn {
+    height: 36px; padding: 0 14px; font-size: 13px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-card); color: var(--text-primary);
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    font-family: var(--font); white-space: nowrap;
+  }
+  .toolbar button:hover, .tbtn:hover { background: var(--bg-secondary); }
+  .toolbar button.primary { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }
+  .toolbar button.primary:hover { opacity: .85; }
+  .sep { width: 1px; height: 24px; background: var(--border); }
+
+  .legend {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 1rem; padding: 8px 12px;
+    background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius-md);
+  }
+  .legend span { font-size: 11px; color: var(--text-tertiary); margin-right: 4px; }
+
+  .projects-wrap { display: flex; flex-direction: column; gap: 12px; }
+
+  /* Starred project highlight */
+  .project-row {
+    background: var(--bg-card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .project-row.starred {
+    border-color: #F5A623;
+    box-shadow: 0 0 0 1px #F5A62340, 0 2px 8px #F5A62320;
+  }
+
+  .project-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+
+  .star-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-tertiary); padding: 3px; border-radius: 5px;
+    display: flex; align-items: center; font-size: 16px; flex-shrink: 0;
+    transition: color .15s;
+  }
+  .star-btn:hover { color: #F5A623; }
+  .star-btn.active { color: #F5A623; }
+
+  .project-code {
+    font-size: 12px; font-weight: 500; color: var(--text-secondary);
+    letter-spacing: .05em; background: var(--bg-secondary);
+    padding: 3px 8px; border-radius: var(--radius-md);
+    border: 0.5px solid var(--border); white-space: nowrap;
+  }
+  .project-code.no-code {
+    background: #EEEDFE; border-color: #CECBF6; color: #26215C;
+  }
+
+  .project-name-input {
+    font-size: 14px; font-weight: 500; color: var(--text-primary);
+    flex: 1; border: none; background: transparent; outline: none;
+    font-family: var(--font); min-width: 0;
+  }
+
+  .del-project {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-tertiary); padding: 4px; border-radius: var(--radius-md);
+    display: flex; align-items: center; font-size: 15px; flex-shrink: 0;
+  }
+  .del-project:hover { color: #A32D2D; background: #FCEBEB; }
+
+  .archive-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-tertiary); padding: 4px; border-radius: var(--radius-md);
+    display: flex; align-items: center; font-size: 15px; flex-shrink: 0;
+  }
+  .archive-btn:hover { color: #378ADD; background: #E6F1FB; }
+
+  .reorder-btns { display: flex; flex-direction: column; gap: 1px; margin-right: 2px; }
+  .reorder-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-tertiary); padding: 0; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    width: 18px; height: 14px; font-size: 11px;
+  }
+  .reorder-btn:hover { color: var(--text-primary); background: var(--bg-secondary); }
+  .reorder-btn:disabled { opacity: .25; cursor: default; }
+  .reorder-btn:disabled:hover { background: none; }
+
+  #inp-search {
+    width: 200px;
+  }
+  #inp-search::placeholder { color: var(--text-tertiary); }
+
+  .view-toggle {
+    display: flex; gap: 0; border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-md); overflow: hidden;
+  }
+  .view-toggle button {
+    border: none; border-radius: 0; height: 36px; padding: 0 14px; font-size: 13px;
+    background: var(--bg-card); color: var(--text-secondary); cursor: pointer; font-family: var(--font);
+  }
+  .view-toggle button.active { background: var(--text-primary); color: var(--bg-card); }
+  .view-toggle button:not(.active):hover { background: var(--bg-secondary); }
+
+  .project-row.archived { opacity: .65; }
+  .archived-badge {
+    font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em;
+    background: var(--bg-secondary); color: var(--text-tertiary);
+    padding: 2px 7px; border-radius: 20px; margin-left: 4px;
+  }
+
+  .blocks-scroll {
+    display: flex; align-items: flex-start; gap: 0;
+    overflow-x: auto; padding-bottom: 4px;
+    scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+  }
+  .blocks-scroll::-webkit-scrollbar { height: 4px; }
+  .blocks-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  .chain-arrow {
+    width: 22px; display: flex; align-items: center; justify-content: center;
+    color: var(--text-tertiary); font-size: 14px; flex-shrink: 0; padding-top: 14px;
+  }
+
+  /* Drag handles */
+  .block-wrap { display: flex; align-items: center; flex-shrink: 0; }
+
+  .block {
+    width: 152px; border-radius: var(--radius-md);
+    padding: 10px 10px 8px; border: 1.5px solid transparent;
+    cursor: pointer; flex-shrink: 0; position: relative;
+    transition: opacity .15s, transform .1s, box-shadow .1s;
+    user-select: none;
+  }
+  .block:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,.1); }
+  .block:hover .block-del { opacity: 1; }
+  .block:hover .drag-handle { opacity: 1; }
+  .block.dragging { opacity: .45; transform: scale(.97); }
+  .block.drag-over { box-shadow: -3px 0 0 0 #378ADD; }
+
+  .tick-btn {
+    position: absolute; bottom: 6px; left: 6px;
+    background: rgba(0,0,0,.1); border: none; border-radius: 4px;
+    width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 12px; color: inherit; opacity: 0;
+    transition: opacity .15s, background .15s;
+  }
+  .block:hover .tick-btn { opacity: 1; }
+  .tick-btn:hover { background: #C0DD97 !important; color: #173404 !important; }
+  .s-done .tick-btn { opacity: 1; background: rgba(0,0,0,.15); }
+
+  .drag-handle {
+    position: absolute; bottom: 6px; right: 6px;
+    color: inherit; opacity: 0; font-size: 12px; pointer-events: none;
+    transition: opacity .15s;
+  }
+
+  .block-del {
+    position: absolute; top: 5px; right: 5px;
+    background: rgba(0,0,0,.12); border: none; border-radius: 4px;
+    width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; opacity: 0; transition: opacity .15s; font-size: 11px; color: inherit;
+  }
+  .block-del:hover { background: rgba(0,0,0,.25); }
+
+  .block-type { font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; opacity: .65; margin-bottom: 4px; }
+  .block-title { font-size: 12px; font-weight: 500; line-height: 1.4; word-break: break-word; margin-bottom: 4px; }
+  .block-meta { font-size: 11px; opacity: .65; line-height: 1.35; margin-bottom: 4px; word-break: break-word; }
+
+  /* Status colours */
+  .s-not-started { background: #E6F1FB; border-color: #B5D4F4; color: #042C53; }
+  .s-in-progress { background: #FAEEDA; border-color: #FAC775; color: #412402; }
+  .s-caution     { background: #FCEBEB; border-color: #D94F4F; color: #5C0F0F; }
+  .s-done        { background: #EAF3DE; border-color: #C0DD97; color: #173404; }
+  .s-info        { background: #EEEDFE; border-color: #CECBF6; color: #26215C; }
+
+  .sbar { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; cursor: pointer; border: none; font-family: var(--font); }
+  .sbar.not-started { background: #B5D4F4; color: #042C53; }
+  .sbar.in-progress { background: #FAC775; color: #412402; }
+  .sbar.caution     { background: #D94F4F; color: #fff; }
+  .sbar.done        { background: #C0DD97; color: #173404; }
+  .sbar.info        { background: #CECBF6; color: #26215C; }
+
+  .add-block-btn {
+    flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--radius-md);
+    border: 1.5px dashed var(--border-strong); background: transparent;
+    color: var(--text-tertiary); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; margin-left: 6px; transition: all .15s; margin-top: 4px;
+  }
+  .add-block-btn:hover { border-color: var(--text-secondary); color: var(--text-secondary); background: var(--bg-secondary); }
+
+  .empty-state {
+    padding: 3rem; text-align: center; color: var(--text-tertiary); font-size: 14px;
+    background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius-lg);
+  }
+  .empty-state i { font-size: 36px; display: block; margin-bottom: .75rem; }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    display: flex; align-items: center; justify-content: center; z-index: 200;
+  }
+  .modal {
+    background: var(--bg-card); border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border-strong); padding: 22px; width: 340px; max-width: 95vw;
+    box-shadow: 0 8px 32px rgba(0,0,0,.18);
+  }
+  .modal h3 { font-size: 15px; font-weight: 500; margin-bottom: 14px; }
+  .modal label { font-size: 12px; color: var(--text-secondary); display: block; margin-top: 12px; margin-bottom: 4px; }
+  .modal input, .modal textarea, .modal select {
+    width: 100%; padding: 8px 10px; font-size: 13px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-card); color: var(--text-primary); font-family: var(--font); outline: none;
+  }
+  .modal input:focus, .modal textarea:focus, .modal select:focus { border-color: #378ADD; box-shadow: 0 0 0 2px rgba(55,138,221,0.2); }
+  .modal textarea { resize: vertical; min-height: 72px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end; }
+  .modal-actions button {
+    height: 34px; padding: 0 16px; font-size: 13px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius-md);
+    cursor: pointer; background: var(--bg-card); color: var(--text-primary); font-family: var(--font);
+  }
+  .modal-actions button:hover { background: var(--bg-secondary); }
+  .modal-actions .btn-primary { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }
+  .modal-actions .btn-primary:hover { opacity: .85; }
+
+  /* Quick comments */
+  .qc-section { margin-bottom: 4px; }
+  .qc-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+  .qc-manage-btn { font-size: 11px; color: #378ADD; background: none; border: none; cursor: pointer; font-family: var(--font); padding: 0; }
+  .qc-manage-btn:hover { text-decoration: underline; }
+  .qc-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; min-height: 28px; }
+  .qc-chip {
+    display: flex; align-items: center; gap: 0;
+    background: var(--bg-secondary); border: 0.5px solid var(--border-strong);
+    border-radius: 20px; font-size: 12px; overflow: hidden;
+    transition: border-color .12s;
+  }
+  .qc-chip:hover { border-color: #378ADD; }
+  .qc-chip-apply {
+    padding: 4px 10px; cursor: pointer; background: none; border: none;
+    font-family: var(--font); font-size: 12px; color: var(--text-primary);
+    white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .qc-chip-apply:hover { color: #378ADD; }
+  .qc-chip-del {
+    padding: 4px 7px 4px 0; cursor: pointer; background: none; border: none;
+    color: var(--text-tertiary); font-size: 11px; display: flex; align-items: center;
+  }
+  .qc-chip-del:hover { color: #A32D2D; }
+  .qc-empty { font-size: 12px; color: var(--text-tertiary); font-style: italic; }
+  .qc-save-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .qc-save-btn {
+    flex-shrink: 0; height: 28px; padding: 0 10px; font-size: 11px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-card); color: var(--text-secondary); cursor: pointer;
+    font-family: var(--font); display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .qc-save-btn:hover { background: #E6F1FB; color: #378ADD; border-color: #378ADD; }
+
+  /* ── Clients page ──────────────────────────────────────── */
+  .cl-toolbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .cl-search {
+    height: 36px; padding: 0 10px; font-size: 13px; width: 220px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-card); color: var(--text-primary); font-family: var(--font); outline: none;
+  }
+  .cl-search:focus { border-color: #378ADD; box-shadow: 0 0 0 2px rgba(55,138,221,.2); }
+  .cl-search::placeholder { color: var(--text-tertiary); }
+
+  /* Badge strip — collapsed view */
+  .cl-badge-strip {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 12px 14px;
+    background: var(--bg-card); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); margin-bottom: 14px;
+    min-height: 58px; align-items: center;
+  }
+  .cl-badge-strip-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--text-tertiary); width: 100%; margin-bottom: 2px;
+  }
+  .cl-badge {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 12px 6px 8px;
+    border-radius: 20px; border: 2px solid transparent;
+    cursor: pointer; transition: transform .12s, box-shadow .12s;
+    font-size: 13px; font-weight: 600; color: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  }
+  .cl-badge:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,.22); }
+  .cl-badge.active { box-shadow: 0 0 0 3px rgba(0,0,0,.15), 0 4px 12px rgba(0,0,0,.2); transform: translateY(-1px); }
+  .cl-badge-initials {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; flex-shrink: 0;
+  }
+  .cl-badge-name { white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Expanded panel */
+  .cl-panel {
+    background: var(--bg-card); border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,.1);
+  }
+  .cl-panel-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .cl-panel-avatar {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .cl-panel-name-input {
+    flex: 1; font-size: 16px; font-weight: 600; color: var(--text-primary);
+    border: none; background: transparent; outline: none; font-family: var(--font); min-width: 0;
+  }
+  .cl-panel-name-input::placeholder { color: var(--text-tertiary); }
+  .cl-panel-type {
+    font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--text-tertiary); background: var(--bg-secondary);
+    padding: 3px 9px; border-radius: 20px; border: 0.5px solid var(--border);
+    cursor: pointer;
+  }
+  .cl-panel-hbtn {
+    background: none; border: none; cursor: pointer; padding: 6px;
+    color: var(--text-tertiary); border-radius: var(--radius-md);
+    display: flex; align-items: center; font-size: 16px;
+  }
+  .cl-panel-hbtn:hover { background: var(--bg-secondary); color: var(--text-secondary); }
+  .cl-panel-hbtn.del:hover { background: #FCEBEB; color: #A32D2D; }
+
+  /* Notes stack inside panel */
+  .cl-notes-wrap { padding: 14px; }
+  .cl-note-block {
+    background: var(--bg-secondary); border: 0.5px solid var(--border);
+    border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 8px;
+    position: relative;
+  }
+  .cl-note-block:last-of-type { margin-bottom: 10px; }
+  .cl-note-title {
+    width: 100%; font-size: 12px; font-weight: 600; color: var(--text-primary);
+    border: none; background: transparent; outline: none; font-family: var(--font);
+    margin-bottom: 5px; padding: 0;
+  }
+  .cl-note-title::placeholder { color: var(--text-tertiary); }
+  .cl-note-body {
+    width: 100%; font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+    border: none; background: transparent; outline: none; font-family: var(--font);
+    resize: none; padding: 0; min-height: 44px; overflow: hidden;
+  }
+  .cl-note-body::placeholder { color: var(--text-tertiary); }
+  .cl-note-del {
+    position: absolute; top: 8px; right: 8px;
+    background: none; border: none; cursor: pointer;
+    color: var(--text-tertiary); font-size: 13px; padding: 2px; border-radius: 4px;
+    display: flex; opacity: 0; transition: opacity .15s;
+  }
+  .cl-note-block:hover .cl-note-del { opacity: 1; }
+  .cl-note-del:hover { color: #A32D2D; background: #FCEBEB; }
+  .cl-add-note-btn {
+    width: 100%; height: 34px; border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-md); background: transparent;
+    color: var(--text-tertiary); cursor: pointer; font-family: var(--font);
+    font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all .15s;
+  }
+  .cl-add-note-btn:hover { border-color: #378ADD; color: #378ADD; background: #E6F1FB20; }
+
+  .cl-empty {
+    padding: 3rem; text-align: center; color: var(--text-tertiary); font-size: 14px;
+    background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius-lg);
+  }
+  .cl-empty i { font-size: 36px; display: block; margin-bottom: .75rem; }
+
+  /* ── Work Notes Canvas ─────────────────────────────────── */
+  .wn-toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 10px; padding: 8px 12px;
+    background: var(--bg-card); border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .wn-hint { font-size: 12px; color: var(--text-tertiary); }
+  .wn-colour-picker { display: flex; align-items: center; gap: 6px; }
+  .wn-col-btn {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2.5px solid transparent; cursor: pointer;
+    transition: transform .1s, border-color .1s;
+  }
+  .wn-col-btn:hover { transform: scale(1.15); }
+  .wn-col-btn.active { transform: scale(1.2); box-shadow: 0 0 0 2px var(--text-primary); }
+  .wn-clear-btn {
+    margin-left: auto; height: 30px; padding: 0 12px; font-size: 12px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-card); color: var(--text-secondary);
+    cursor: pointer; display: flex; align-items: center; gap: 5px; font-family: var(--font);
+  }
+  .wn-clear-btn:hover { background: #FCEBEB; color: #A32D2D; border-color: #D94F4F; }
+
+  .wn-viewport {
+    width: 100%; height: calc(100vh - 230px);
+    overflow: auto; background: var(--bg-card);
+    border: 0.5px solid var(--border); border-radius: var(--radius-lg);
+    scrollbar-width: thin;
+  }
+  .wn-surface {
+    position: relative; width: 2400px; height: 1600px;
+    background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
+    background-size: 22px 22px; cursor: crosshair;
+  }
+
+  /* colour themes */
+  .wn-note[data-col="blue"]   { --nc-bg:#D6E8FA; --nc-hdr:#5B9FD4; --nc-bdr:#4A85B8; --nc-txt:#0D2B4A; --nc-body:#EBF4FD; }
+  .wn-note[data-col="green"]  { --nc-bg:#D4EFC1; --nc-hdr:#6DB545; --nc-bdr:#559030; --nc-txt:#163A08; --nc-body:#E9F7DA; }
+  .wn-note[data-col="orange"] { --nc-bg:#FFE0B2; --nc-hdr:#E08030; --nc-bdr:#B85E10; --nc-txt:#4A2000; --nc-body:#FFF0D8; }
+  .wn-note[data-col="purple"] { --nc-bg:#E0D5F9; --nc-hdr:#8860D0; --nc-bdr:#6A42B2; --nc-txt:#2A1060; --nc-body:#EDE8FC; }
+  .wn-note[data-col="red"]    { --nc-bg:#FBCDD0; --nc-hdr:#C94050; --nc-bdr:#A02035; --nc-txt:#4A0010; --nc-body:#FDE8EA; }
+  .wn-note[data-col="yellow"] { --nc-bg:#FFF0A8; --nc-hdr:#C9A800; --nc-bdr:#A08600; --nc-txt:#3A2C00; --nc-body:#FFFACC; }
+
+  .wn-note {
+    position: absolute; width: 220px;
+    border: 2px solid var(--nc-bdr);
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0,0,0,.14);
+    cursor: grab; user-select: none;
+    transition: box-shadow .15s;
+  }
+  .wn-note:hover { box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+  .wn-note.dragging { cursor: grabbing; opacity: .88; z-index: 50; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+
+  .wn-header {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--nc-hdr); padding: 8px 10px;
+    cursor: pointer;
+  }
+  .wn-header-icon { color: rgba(255,255,255,.8); font-size: 13px; flex-shrink: 0; }
+  .wn-title-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: var(--font); font-size: 13px; font-weight: 600;
+    color: #fff; min-width: 0;
+  }
+  .wn-title-input::placeholder { color: rgba(255,255,255,.6); }
+  .wn-expand-btn {
+    background: none; border: none; cursor: pointer;
+    color: rgba(255,255,255,.8); font-size: 13px; padding: 0;
+    display: flex; align-items: center; flex-shrink: 0; line-height: 1;
+    transition: transform .2s;
+  }
+  .wn-expand-btn.open { transform: rotate(180deg); }
+  .wn-del-btn {
+    background: none; border: none; cursor: pointer;
+    color: rgba(255,255,255,.7); font-size: 12px; padding: 0 0 0 4px;
+    display: flex; align-items: center; flex-shrink: 0;
+  }
+  .wn-del-btn:hover { color: #fff; }
+
+  .wn-body {
+    background: var(--nc-body); padding: 10px;
+    display: none;
+  }
+  .wn-note.expanded .wn-body { display: block; }
+  .wn-body textarea {
+    width: 100%; min-height: 90px; border: none;
+    background: transparent; resize: vertical;
+    font-family: var(--font); font-size: 12px; line-height: 1.5;
+    color: var(--nc-txt); outline: none; padding: 0;
+  }
+  .wn-body textarea::placeholder { color: rgba(0,0,0,.3); }
+</style>
+</head>
+<body>
+
+<header>
+  <i class="ti ti-layout-board" style="font-size:22px;color:#378ADD" aria-hidden="true"></i>
+  <h1>PM Board</h1>
+  <div class="page-tabs">
+    <button id="pt-work" class="page-tab active" onclick="setPage('work')">
+      <i class="ti ti-briefcase" aria-hidden="true"></i> Work
+    </button>
+    <button id="pt-clients" class="page-tab" onclick="setPage('clients')">
+      <i class="ti ti-building" aria-hidden="true"></i> Clients
+    </button>
+    <button id="pt-home" class="page-tab" onclick="setPage('home')">
+      <i class="ti ti-home" aria-hidden="true"></i> Home
+    </button>
+  </div>
+  <span id="save-indicator"></span>
+</header>
+
+<div id="page-work">
+<div class="toolbar">
+  <input id="inp-code" placeholder="Code (optional)" maxlength="10">
+  <input id="inp-name" placeholder="Project / list name">
+  <button class="primary" onclick="addProject()">
+    <i class="ti ti-plus" aria-hidden="true"></i> Add row
+  </button>
+  <div class="sep"></div>
+  <input id="inp-search" placeholder="Search rows & blocks…" oninput="render()">
+  <div class="view-toggle">
+    <button id="vt-active" class="active" onclick="setView('active')">Active</button>
+    <button id="vt-archived" onclick="setView('archived')">Archived</button>
+    <button id="vt-notes" onclick="setView('notes')"><i class="ti ti-notes" aria-hidden="true"></i> Notes</button>
+  </div>
+  <div class="sep"></div>
+  <button onclick="exportData()"><i class="ti ti-download" aria-hidden="true"></i> Export</button>
+  <button onclick="document.getElementById('imp').click()"><i class="ti ti-upload" aria-hidden="true"></i> Import</button>
+  <input type="file" id="imp" accept=".json" style="display:none" onchange="importData(event)">
+</div>
+
+<div class="legend">
+  <span>Status:</span>
+  <button class="sbar not-started" style="cursor:default">Not started</button>
+  <button class="sbar in-progress" style="cursor:default">In progress</button>
+  <button class="sbar caution" style="cursor:default">Caution</button>
+  <button class="sbar done" style="cursor:default">Done</button>
+  <button class="sbar info" style="cursor:default">Info / Note</button>
+  <span style="margin-left:6px">· Click badge to cycle · Drag blocks to reorder · ⭐ to prioritise</span>
+</div>
+
+<div class="projects-wrap" id="projects-wrap"></div>
+
+<div id="view-notes-canvas" style="display:none">
+  <div class="wn-toolbar">
+    <div class="wn-colour-picker">
+      <span class="wn-hint">Note colour:</span>
+      <button class="wn-col-btn active" data-col="blue"   onclick="selectNoteColour('blue')"   style="background:#D6E8FA;border-color:#5B9FD4"></button>
+      <button class="wn-col-btn"        data-col="green"  onclick="selectNoteColour('green')"  style="background:#D4EFC1;border-color:#6DB545"></button>
+      <button class="wn-col-btn"        data-col="orange" onclick="selectNoteColour('orange')" style="background:#FFE0B2;border-color:#E08030"></button>
+      <button class="wn-col-btn"        data-col="purple" onclick="selectNoteColour('purple')" style="background:#E0D5F9;border-color:#8860D0"></button>
+      <button class="wn-col-btn"        data-col="red"    onclick="selectNoteColour('red')"    style="background:#FBCDD0;border-color:#C94050"></button>
+      <button class="wn-col-btn"        data-col="yellow" onclick="selectNoteColour('yellow')" style="background:#FFF0A8;border-color:#C9A800"></button>
+    </div>
+    <span class="wn-hint" style="margin-left:12px">· Click canvas to drop · Click title to expand · Drag to move</span>
+    <button class="wn-clear-btn" onclick="clearWorkNotes()"><i class="ti ti-eraser" aria-hidden="true"></i> Clear all</button>
+  </div>
+  <div class="wn-viewport" id="wn-viewport">
+    <div class="wn-surface" id="wn-surface">
+      <div id="wn-notes"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page-work -->
+
+<div id="page-clients" style="display:none">
+  <div class="cl-toolbar">
+    <input id="cl-search" class="cl-search" placeholder="Search contractors…" oninput="renderClients()">
+    <button class="primary" onclick="addClient()">
+      <i class="ti ti-plus" aria-hidden="true"></i> Add contractor
+    </button>
+  </div>
+  <div class="cl-badge-strip" id="cl-badge-strip">
+    <span class="cl-badge-strip-label">Contractors</span>
+  </div>
+  <div id="cl-panel-wrap"></div>
+</div><!-- /page-clients -->
+
+<div id="page-home" style="display:none">
+  <div class="toolbar">
+    <span class="hint-text"><i class="ti ti-info-circle" aria-hidden="true"></i> Click anywhere on the canvas to drop a note. Drag the dot on a note's edge to connect it to another.</span>
+    <div class="sep"></div>
+    <button onclick="clearCanvasPrompt()"><i class="ti ti-eraser" aria-hidden="true"></i> Clear all</button>
+  </div>
+  <div class="canvas-viewport" id="canvas-viewport">
+    <div class="canvas-surface" id="canvas-surface">
+      <svg id="canvas-lines" class="canvas-lines"></svg>
+      <div id="canvas-notes"></div>
+    </div>
+  </div>
+</div><!-- /page-home -->
+
+<script>
+const STATUSES = [
+  { key: 'not-started', label: 'Not started' },
+  { key: 'in-progress', label: 'In progress' },
+  { key: 'caution',     label: 'Caution' },
+  { key: 'done',        label: 'Done' },
+  { key: 'info',        label: 'Info / Note' }
+];
+
+const TYPES = ['Task','Milestone','Note','Decision','Update','Meeting','Client info','Risk'];
+
+let state = { projects: [], homeNotes: [], homeLines: [], workNotes: [], clients: [], quickComments: [] };
+let modal = null;
+let drag = null; // { pid, bid, originIdx }
+let currentView = 'active';
+let currentPage = 'work';
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function save() {
+  try {
+    localStorage.setItem('pm_board_v3', JSON.stringify(state));
+    const el = document.getElementById('save-indicator');
+    el.textContent = 'Saved ✓';
+    setTimeout(() => el.textContent = '', 1600);
+  } catch(e) {}
+}
+
+function load() {
+  try {
+    // migrate from v2
+    const d = localStorage.getItem('pm_board_v3') || localStorage.getItem('pm_board_v2');
+    // portfolio copy: show made-up sample data the first time someone opens it
+    if (!d) { state = {"projects": [{"id": "sp1", "code": "P-1042", "name": "Riverside Health Centre (sample)", "starred": true, "archived": false, "blocks": [{"id": "s24306", "title": "Door schedule rev C received", "type": "Update", "status": "done", "meta": "Rev C: 6 door sets added on level 2"}, {"id": "s67780", "title": "Check GA drawings against schedule", "type": "Task", "status": "in-progress", "meta": "Level 2 openings"}, {"id": "s60613", "title": "Confirm FD60S certification", "type": "Decision", "status": "caution", "meta": "Waiting on test evidence"}, {"id": "s15462", "title": "Production slot booked", "type": "Milestone", "status": "not-started", "meta": "Week 7"}]}, {"id": "sp2", "code": "P-0987", "name": "Northgate Ward Refurb (sample)", "starred": false, "archived": false, "blocks": [{"id": "s86929", "title": "Site survey sizes back", "type": "Update", "status": "done", "meta": ""}, {"id": "s11862", "title": "Hardware schedule sign-off", "type": "Task", "status": "in-progress", "meta": "Contractor to confirm handles"}, {"id": "s72596", "title": "Delivery to site", "type": "Milestone", "status": "not-started", "meta": "Two drops"}]}, {"id": "sp3", "code": "", "name": "General", "starred": false, "archived": false, "blocks": [{"id": "s81741", "title": "Weekly project review", "type": "Meeting", "status": "info", "meta": "Mondays 9am"}]}], "homeNotes": [], "homeLines": [], "workNotes": [], "clients": [{"id": "cs1", "name": "Example Contractor Ltd (sample)", "notes": [{"id": "n1", "title": "Prefers", "body": "Drawings by email, call before deliveries."}]}], "quickComments": [{"id": "q1", "text": "Awaiting revised schedule"}]}; return; }
+    if (d) {
+      state = JSON.parse(d);
+      // migrate old 'blocked' status to 'caution', ensure archived field exists
+      state.projects.forEach(p => {
+        p.blocks.forEach(b => { if (b.status === 'blocked') b.status = 'caution'; });
+        if (typeof p.archived === 'undefined') p.archived = false;
+      });
+      if (!Array.isArray(state.homeNotes)) state.homeNotes = [];
+      if (!Array.isArray(state.homeLines)) state.homeLines = [];
+      if (!Array.isArray(state.workNotes)) state.workNotes = [];
+      if (!Array.isArray(state.clients)) state.clients = [];
+      if (!Array.isArray(state.quickComments)) state.quickComments = [];
+    }
+  } catch(e) {}
+}
+
+function setPage(p) {
+  currentPage = p;
+  document.getElementById('pt-work').classList.toggle('active', p === 'work');
+  document.getElementById('pt-clients').classList.toggle('active', p === 'clients');
+  document.getElementById('pt-home').classList.toggle('active', p === 'home');
+  document.getElementById('page-work').style.display = p === 'work' ? '' : 'none';
+  document.getElementById('page-clients').style.display = p === 'clients' ? '' : 'none';
+  document.getElementById('page-home').style.display = p === 'home' ? '' : 'none';
+  if (p === 'home') renderCanvas();
+  if (p === 'clients') renderClients();
+}
+
+function setView(v) {
+  currentView = v;
+  document.getElementById('vt-active').classList.toggle('active', v === 'active');
+  document.getElementById('vt-archived').classList.toggle('active', v === 'archived');
+  document.getElementById('vt-notes').classList.toggle('active', v === 'notes');
+  // toggle board vs notes canvas
+  const isNotes = v === 'notes';
+  document.getElementById('projects-wrap').style.display = isNotes ? 'none' : '';
+  document.querySelector('.legend').style.display = isNotes ? 'none' : '';
+  document.getElementById('view-notes-canvas').style.display = isNotes ? '' : 'none';
+  // hide the add-row inputs when on notes view
+  document.getElementById('inp-code').style.display = isNotes ? 'none' : '';
+  document.getElementById('inp-name').style.display = isNotes ? 'none' : '';
+  document.querySelector('.toolbar .primary').style.display = isNotes ? 'none' : '';
+  document.getElementById('inp-search').style.display = isNotes ? 'none' : '';
+  if (isNotes) renderWorkNotes();
+  else render();
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function sortedProjects() {
+  const viewFiltered = state.projects.filter(p => currentView === 'archived' ? p.archived : !p.archived);
+  const query = (document.getElementById('inp-search')?.value || '').trim().toLowerCase();
+  const searchFiltered = !query ? viewFiltered : viewFiltered.filter(p => {
+    if (p.code.toLowerCase().includes(query)) return true;
+    if (p.name.toLowerCase().includes(query)) return true;
+    return p.blocks.some(b =>
+      b.title.toLowerCase().includes(query) ||
+      (b.meta || '').toLowerCase().includes(query) ||
+      b.type.toLowerCase().includes(query)
+    );
+  });
+  // starred first, then non-starred — order within each group follows state.projects array order
+  const starred = searchFiltered.filter(p => p.starred);
+  const rest = searchFiltered.filter(p => !p.starred);
+  return [...starred, ...rest];
+}
+
+// Move a project up/down within its own star group (starred move among starred, rest among rest)
+function moveProject(pid, dir) {
+  const p = state.projects.find(p => p.id === pid);
+  if (!p) return;
+  // indices (in state.projects) of all projects sharing the same starred flag, in current order
+  const groupIdxs = state.projects
+    .map((proj, i) => ({ proj, i }))
+    .filter(o => o.proj.starred === p.starred)
+    .map(o => o.i);
+  const posInGroup = groupIdxs.indexOf(state.projects.indexOf(p));
+  const swapPos = posInGroup + dir;
+  if (swapPos < 0 || swapPos >= groupIdxs.length) return;
+  const realIdxA = groupIdxs[posInGroup];
+  const realIdxB = groupIdxs[swapPos];
+  [state.projects[realIdxA], state.projects[realIdxB]] = [state.projects[realIdxB], state.projects[realIdxA]];
+  save(); render();
+}
+
+function render() {
+  const wrap = document.getElementById('projects-wrap');
+  const sorted = sortedProjects();
+  const query = (document.getElementById('inp-search')?.value || '').trim();
+
+  if (!sorted.length) {
+    const msg = query
+      ? `No matches for "${esc(query)}" in ${currentView} rows.`
+      : (currentView === 'archived'
+          ? 'No archived rows.'
+          : 'No rows yet — enter a name above (code is optional) to get started.');
+    wrap.innerHTML = `<div class="empty-state">
+      <i class="ti ti-${currentView==='archived' ? 'archive' : 'layout-kanban'}" aria-hidden="true"></i>
+      ${msg}
+    </div>`;
+    return;
+  }
+
+  wrap.innerHTML = sorted.map(proj => {
+    const codeDisplay = proj.code
+      ? `<span class="project-code">${esc(proj.code)}</span>`
+      : `<span class="project-code no-code">General</span>`;
+
+    // is this the first/last item within its star-group, among the currently sorted (filtered) list?
+    const groupSiblings = sorted.filter(p => p.starred === proj.starred);
+    const posInVisibleGroup = groupSiblings.indexOf(proj);
+    const isFirst = posInVisibleGroup === 0;
+    const isLast = posInVisibleGroup === groupSiblings.length - 1;
+
+    const blocksHtml = proj.blocks.map((blk, idx) => {
+      const sc = 's-' + blk.status;
+      const sl = STATUSES.find(s => s.key === blk.status) || STATUSES[0];
+      const arrow = idx > 0 ? `<div class="chain-arrow"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>` : '';
+      return `${arrow}<div class="block ${sc}"
+          data-pid="${proj.id}" data-bid="${blk.id}" data-idx="${idx}"
+          draggable="${proj.archived ? 'false' : 'true'}"
+          onclick="editBlock('${proj.id}','${blk.id}')"
+          ondragstart="onDragStart(event,'${proj.id}','${blk.id}',${idx})"
+          ondragover="onDragOver(event,'${proj.id}',${idx})"
+          ondragend="onDragEnd(event)"
+          ondrop="onDrop(event,'${proj.id}',${idx})"
+          tabindex="0" role="button" aria-label="Edit block: ${esc(blk.title)}">
+        <button class="block-del" onclick="event.stopPropagation();deleteBlock('${proj.id}','${blk.id}')" title="Delete block">
+          <i class="ti ti-x" style="font-size:11px" aria-hidden="true"></i>
+        </button>
+        <div class="block-type">${esc(blk.type)}</div>
+        <div class="block-title">${esc(blk.title)}</div>
+        ${blk.meta ? `<div class="block-meta">${esc(blk.meta)}</div>` : ''}
+        <button class="sbar ${blk.status}" onclick="event.stopPropagation();cycleStatus('${proj.id}','${blk.id}')" title="Cycle status">${sl.label}</button>
+        <button class="tick-btn" onclick="event.stopPropagation();tickBlock('${proj.id}','${blk.id}')" title="${blk.status==='done'?'Mark not started':'Mark as done'}">
+          <i class="ti ti-check" aria-hidden="true"></i>
+        </button>
+        <i class="ti ti-grip-horizontal drag-handle" aria-hidden="true"></i>
+      </div>`;
+    }).join('');
+
+    return `<div class="project-row${proj.starred ? ' starred' : ''}${proj.archived ? ' archived' : ''}" id="pr-${proj.id}">
+      <div class="project-header">
+        <div class="reorder-btns">
+          <button class="reorder-btn" onclick="moveProject('${proj.id}',-1)" ${isFirst ? 'disabled' : ''} title="Move up">
+            <i class="ti ti-chevron-up" aria-hidden="true"></i>
+          </button>
+          <button class="reorder-btn" onclick="moveProject('${proj.id}',1)" ${isLast ? 'disabled' : ''} title="Move down">
+            <i class="ti ti-chevron-down" aria-hidden="true"></i>
+          </button>
+        </div>
+        <button class="star-btn${proj.starred ? ' active' : ''}" onclick="toggleStar('${proj.id}')" title="${proj.starred ? 'Unstar' : 'Star — mark as priority'}">
+          <i class="ti ti-star${proj.starred ? '-filled' : ''}" aria-hidden="true"></i>
+        </button>
+        ${codeDisplay}
+        <input class="project-name-input" value="${esc(proj.name)}" placeholder="Row name"
+          onblur="renameProject('${proj.id}',this.value)"
+          onkeydown="if(event.key==='Enter')this.blur()">
+        ${proj.archived ? '<span class="archived-badge">Archived</span>' : ''}
+        <button class="archive-btn" onclick="toggleArchive('${proj.id}')" title="${proj.archived ? 'Unarchive' : 'Archive'}">
+          <i class="ti ti-${proj.archived ? 'archive-off' : 'archive'}" aria-hidden="true"></i>
+        </button>
+        <button class="del-project" onclick="deleteProject('${proj.id}')" title="Delete row permanently">
+          <i class="ti ti-trash" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="blocks-scroll" id="bs-${proj.id}">
+        ${blocksHtml}
+        ${!proj.archived ? `<button class="add-block-btn" onclick="openAddBlock('${proj.id}')" title="Add block">
+          <i class="ti ti-plus" aria-hidden="true"></i>
+        </button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Project actions ──────────────────────────────────────────────
+function addProject() {
+  const code = document.getElementById('inp-code').value.trim();
+  const name = document.getElementById('inp-name').value.trim();
+  if (!name && !code) { document.getElementById('inp-name').focus(); return; }
+  state.projects.push({ id: uid(), code, name: name || code, blocks: [], starred: false, archived: false });
+  document.getElementById('inp-code').value = '';
+  document.getElementById('inp-name').value = '';
+  save(); render();
+  document.getElementById('inp-code').focus();
+}
+
+function deleteProject(pid) {
+  if (!confirm('Permanently delete this row and all its blocks? This cannot be undone — consider archiving instead.')) return;
+  state.projects = state.projects.filter(p => p.id !== pid);
+  save(); render();
+}
+
+function toggleArchive(pid) {
+  const p = state.projects.find(p => p.id === pid);
+  if (p) { p.archived = !p.archived; save(); render(); }
+}
+
+function renameProject(pid, val) {
+  const p = state.projects.find(p => p.id === pid);
+  if (p) { p.name = val || 'Untitled'; save(); }
+}
+
+function toggleStar(pid) {
+  const idx = state.projects.findIndex(p => p.id === pid);
+  if (idx === -1) return;
+  const p = state.projects[idx];
+  p.starred = !p.starred;
+  // move it to the front of its new group so the effect of starring/unstarring is immediately visible
+  state.projects.splice(idx, 1);
+  if (p.starred) {
+    const firstStarredIdx = state.projects.findIndex(x => x.starred);
+    state.projects.splice(firstStarredIdx === -1 ? state.projects.length : firstStarredIdx, 0, p);
+  } else {
+    const firstUnstarredIdx = state.projects.findIndex(x => !x.starred);
+    state.projects.splice(firstUnstarredIdx === -1 ? state.projects.length : firstUnstarredIdx, 0, p);
+  }
+  save(); render();
+}
+
+// ── Block actions ────────────────────────────────────────────────
+function tickBlock(pid, bid) {
+  const p = state.projects.find(p => p.id === pid); if (!p) return;
+  const b = p.blocks.find(b => b.id === bid); if (!b) return;
+  b.status = b.status === 'done' ? 'not-started' : 'done';
+  save(); render();
+}
+
+function cycleStatus(pid, bid) {
+  const p = state.projects.find(p => p.id === pid); if (!p) return;
+  const b = p.blocks.find(b => b.id === bid); if (!b) return;
+  const idx = STATUSES.findIndex(s => s.key === b.status);
+  b.status = STATUSES[(idx + 1) % STATUSES.length].key;
+  save(); render();
+}
+
+function deleteBlock(pid, bid) {
+  const p = state.projects.find(p => p.id === pid); if (!p) return;
+  p.blocks = p.blocks.filter(b => b.id !== bid);
+  save(); render();
+}
+
+function openAddBlock(pid) {
+  modal = { mode: 'add', pid, data: { title: '', type: 'Task', status: 'not-started', meta: '' } };
+  showModal();
+}
+
+function editBlock(pid, bid) {
+  const p = state.projects.find(p => p.id === pid); if (!p) return;
+  const b = p.blocks.find(b => b.id === bid); if (!b) return;
+  modal = { mode: 'edit', pid, bid, data: { ...b } };
+  showModal();
+}
+
+// ── Drag to reorder ──────────────────────────────────────────────
+function onDragStart(e, pid, bid, idx) {
+  drag = { pid, bid, fromIdx: idx };
+  e.dataTransfer.effectAllowed = 'move';
+  setTimeout(() => e.target.classList.add('dragging'), 0);
+}
+
+function onDragOver(e, pid, toIdx) {
+  if (!drag || drag.pid !== pid) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  // highlight drop target
+  document.querySelectorAll('.block').forEach(el => el.classList.remove('drag-over'));
+  const target = document.querySelector(`[data-pid="${pid}"][data-idx="${toIdx}"]`);
+  if (target && toIdx !== drag.fromIdx) target.classList.add('drag-over');
+}
+
+function onDrop(e, pid, toIdx) {
+  e.preventDefault();
+  if (!drag || drag.pid !== pid) return;
+  const p = state.projects.find(p => p.id === pid); if (!p) return;
+  const fromIdx = drag.fromIdx;
+  if (fromIdx === toIdx) return;
+  const blocks = p.blocks;
+  const [moved] = blocks.splice(fromIdx, 1);
+  blocks.splice(toIdx, 0, moved);
+  save(); render();
+}
+
+function onDragEnd(e) {
+  document.querySelectorAll('.block').forEach(el => {
+    el.classList.remove('dragging');
+    el.classList.remove('drag-over');
+  });
+  drag = null;
+}
+
+// ── Modal ────────────────────────────────────────────────────────
+// ── Quick comments library ───────────────────────────────────────
+function saveQuickComment() {
+  const inp = document.getElementById('m-title');
+  const text = inp ? inp.value.trim() : '';
+  if (!text) { if (inp) inp.focus(); return; }
+  if (!Array.isArray(state.quickComments)) state.quickComments = [];
+  if (state.quickComments.some(q => q.text === text)) return; // no duplicates
+  state.quickComments.push({ id: uid(), text });
+  save();
+  // re-render chips in place without closing modal
+  const wrap = document.getElementById('qc-chips-wrap');
+  if (wrap) {
+    wrap.innerHTML = state.quickComments.map(qc => `
+      <span class="qc-chip">
+        <button class="qc-chip-apply" onclick="applyQuickComment('${esc(qc.id)}')" title="Use: ${esc(qc.text)}">${esc(qc.text)}</button>
+        <button class="qc-chip-del" onclick="deleteQuickComment('${esc(qc.id)}')" title="Remove"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </span>`).join('');
+  }
+}
+
+function applyQuickComment(id) {
+  const qc = (state.quickComments || []).find(q => q.id === id);
+  if (!qc) return;
+  const inp = document.getElementById('m-title');
+  if (inp) { inp.value = qc.text; inp.focus(); }
+}
+
+function deleteQuickComment(id) {
+  state.quickComments = (state.quickComments || []).filter(q => q.id !== id);
+  save();
+  const wrap = document.getElementById('qc-chips-wrap');
+  if (wrap) {
+    if (!state.quickComments.length) {
+      wrap.innerHTML = '<span class="qc-empty">No saved comments yet — type one below and save it.</span>';
+    } else {
+      wrap.innerHTML = state.quickComments.map(qc => `
+        <span class="qc-chip">
+          <button class="qc-chip-apply" onclick="applyQuickComment('${esc(qc.id)}')" title="Use: ${esc(qc.text)}">${esc(qc.text)}</button>
+          <button class="qc-chip-del" onclick="deleteQuickComment('${esc(qc.id)}')" title="Remove"><i class="ti ti-x" aria-hidden="true"></i></button>
+        </span>`).join('');
+    }
+  }
+}
+
+function showModal() {
+  const existing = document.getElementById('modal-bg');
+  if (existing) existing.remove();
+  const d = modal.data;
+  const typeOpts = TYPES.map(t => `<option${t===d.type?' selected':''}>${t}</option>`).join('');
+  const statOpts = STATUSES.map(s => `<option value="${s.key}"${s.key===d.status?' selected':''}>${s.label}</option>`).join('');
+
+  const qcChips = (state.quickComments || []).map(qc => `
+    <span class="qc-chip">
+      <button class="qc-chip-apply" onclick="applyQuickComment('${esc(qc.id)}')" title="Use: ${esc(qc.text)}">${esc(qc.text)}</button>
+      <button class="qc-chip-del" onclick="deleteQuickComment('${esc(qc.id)}')" title="Remove from library"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </span>`).join('');
+
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg'; bg.id = 'modal-bg';
+  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+    <h3>${modal.mode==='add'?'Add block':'Edit block'}</h3>
+    <div class="qc-section">
+      <div class="qc-label">
+        <span>Quick comments</span>
+      </div>
+      <div class="qc-chips" id="qc-chips-wrap">
+        ${qcChips || '<span class="qc-empty">No saved comments yet — type one below and save it.</span>'}
+      </div>
+    </div>
+    <label>Title / description</label>
+    <input id="m-title" value="${esc(d.title)}" placeholder="What is this block about?">
+    <div class="qc-save-row">
+      <button class="qc-save-btn" onclick="saveQuickComment()" title="Save current title to your quick comments library">
+        <i class="ti ti-bookmark" aria-hidden="true"></i> Save as quick comment
+      </button>
+    </div>
+    <label>Type</label>
+    <select id="m-type">${typeOpts}</select>
+    <label>Status</label>
+    <select id="m-status">${statOpts}</select>
+    <label>Detail / notes (optional)</label>
+    <textarea id="m-meta" placeholder="Owner, due date, contact, extra detail…">${esc(d.meta)}</textarea>
+    <div class="modal-actions">
+      <button onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveModal()">Save block</button>
+    </div>
+  </div>`;
+  bg.addEventListener('click', e => { if (e.target===bg) closeModal(); });
+  document.body.appendChild(bg);
+  setTimeout(() => document.getElementById('m-title').focus(), 50);
+}
+
+function closeModal() {
+  modal = null;
+  const bg = document.getElementById('modal-bg');
+  if (bg) bg.remove();
+}
+
+function saveModal() {
+  const title = document.getElementById('m-title').value.trim();
+  if (!title) { document.getElementById('m-title').focus(); return; }
+  const data = {
+    title,
+    type:   document.getElementById('m-type').value,
+    status: document.getElementById('m-status').value,
+    meta:   document.getElementById('m-meta').value.trim()
+  };
+  const p = state.projects.find(p => p.id === modal.pid); if (!p) return;
+  if (modal.mode === 'add') {
+    p.blocks.push({ id: uid(), ...data });
+  } else {
+    const b = p.blocks.find(b => b.id === modal.bid);
+    if (b) Object.assign(b, data);
+  }
+  save(); closeModal(); render();
+}
+
+// ── Export / Import ──────────────────────────────────────────────
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'pm-board-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => {
+    try {
+      const imported = JSON.parse(evt.target.result);
+      if (!imported.projects) throw new Error();
+      if (!Array.isArray(imported.homeNotes)) imported.homeNotes = [];
+      if (!Array.isArray(imported.homeLines)) imported.homeLines = [];
+      if (!Array.isArray(imported.workNotes)) imported.workNotes = [];
+      if (!Array.isArray(imported.clients)) imported.clients = [];
+      if (!Array.isArray(imported.quickComments)) imported.quickComments = [];
+      if (confirm('Replace all current data with the imported backup?')) {
+        state = imported;
+        save(); render(); renderCanvas();
+      }
+    } catch { alert('Could not read that file. Make sure it is a PM Board export.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ── Keyboard / init ──────────────────────────────────────────────
+document.addEventListener('keydown', e => { if (e.key==='Escape' && modal) closeModal(); });
+document.getElementById('inp-code').addEventListener('keydown', e => { if (e.key==='Enter') document.getElementById('inp-name').focus(); });
+document.getElementById('inp-name').addEventListener('keydown', e => { if (e.key==='Enter') addProject(); });
+
+// ── Work Notes Canvas ────────────────────────────────────────────
+let wnDrag = null;
+let wnNoteColour = 'blue';
+
+function selectNoteColour(col) {
+  wnNoteColour = col;
+  document.querySelectorAll('.wn-col-btn').forEach(b => b.classList.toggle('active', b.dataset.col === col));
+}
+
+function getWorkNote(id) { return state.workNotes.find(n => n.id === id); }
+
+function addWorkNote(x, y) {
+  const note = { id: 'w' + uid(), title: '', body: '', col: wnNoteColour, x: x - 110, y: y - 20, expanded: false };
+  state.workNotes.push(note);
+  save(); renderWorkNotes();
+  setTimeout(() => {
+    const inp = document.querySelector(`[data-wn-id="${note.id}"] .wn-title-input`);
+    if (inp) inp.focus();
+  }, 30);
+}
+
+function deleteWorkNote(id) {
+  state.workNotes = state.workNotes.filter(n => n.id !== id);
+  save(); renderWorkNotes();
+}
+
+function toggleWorkNoteExpand(id) {
+  const n = getWorkNote(id); if (!n) return;
+  n.expanded = !n.expanded;
+  save(); renderWorkNotes();
+}
+
+function updateWorkNoteTitle(id, val) {
+  const n = getWorkNote(id); if (!n) return;
+  n.title = val; save();
+}
+
+function updateWorkNoteBody(id, val) {
+  const n = getWorkNote(id); if (!n) return;
+  n.body = val; save();
+}
+
+function clearWorkNotes() {
+  if (!state.workNotes.length) return;
+  if (confirm('Remove all work notes from this canvas?')) {
+    state.workNotes = []; save(); renderWorkNotes();
+  }
+}
+
+function renderWorkNotes() {
+  const wrap = document.getElementById('wn-notes'); if (!wrap) return;
+  wrap.innerHTML = state.workNotes.map(n => `
+    <div class="wn-note${n.expanded ? ' expanded' : ''}" data-wn-id="${n.id}" data-col="${n.col}"
+         style="left:${n.x}px;top:${n.y}px"
+         onmousedown="onWnMouseDown(event,'${n.id}')">
+      <div class="wn-header" onclick="toggleWorkNoteExpand('${n.id}')">
+        <i class="ti ti-notes wn-header-icon" aria-hidden="true"></i>
+        <input class="wn-title-input" value="${esc(n.title)}" placeholder="Title…"
+          onclick="event.stopPropagation()"
+          onmousedown="event.stopPropagation()"
+          oninput="updateWorkNoteTitle('${n.id}',this.value)"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();toggleWorkNoteExpand('${n.id}');setTimeout(()=>{const t=document.querySelector('[data-wn-id=\\'${n.id}\\'] .wn-body textarea');if(t)t.focus();},30)}">
+        <button class="wn-expand-btn${n.expanded ? ' open' : ''}" onclick="event.stopPropagation();toggleWorkNoteExpand('${n.id}')" title="${n.expanded ? 'Collapse' : 'Expand'}">
+          <i class="ti ti-chevron-down" aria-hidden="true"></i>
+        </button>
+        <button class="wn-del-btn" onclick="event.stopPropagation();deleteWorkNote('${n.id}')" title="Delete note" onmousedown="event.stopPropagation()">
+          <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="wn-body">
+        <textarea placeholder="Add notes, details, links…" onmousedown="event.stopPropagation()" oninput="updateWorkNoteBody('${n.id}',this.value)">${esc(n.body)}</textarea>
+      </div>
+    </div>
+  `).join('');
+
+  // init canvas click if not yet done
+  const surface = document.getElementById('wn-surface');
+  if (surface && !surface.dataset.clickBound) {
+    surface.dataset.clickBound = 'true';
+    surface.addEventListener('click', e => {
+      if (e.target === surface) {
+        const rect = surface.getBoundingClientRect();
+        addWorkNote(e.clientX - rect.left, e.clientY - rect.top);
+      }
+    });
+  }
+}
+
+function onWnMouseDown(e, id) {
+  if (e.target.closest('textarea, input, button')) return;
+  const surface = document.getElementById('wn-surface');
+  const rect = surface.getBoundingClientRect();
+  const n = getWorkNote(id); if (!n) return;
+  const vp = document.getElementById('wn-viewport');
+  wnDrag = {
+    id,
+    offsetX: (e.clientX - rect.left + vp.scrollLeft) - n.x,
+    offsetY: (e.clientY - rect.top + vp.scrollTop) - n.y
+  };
+  e.currentTarget.classList.add('dragging');
+  e.preventDefault();
+}
+
+document.addEventListener('mousemove', e => {
+  if (!wnDrag) return;
+  const surface = document.getElementById('wn-surface'); if (!surface) return;
+  const rect = surface.getBoundingClientRect();
+  const vp = document.getElementById('wn-viewport');
+  const n = getWorkNote(wnDrag.id); if (!n) return;
+  n.x = Math.max(0, (e.clientX - rect.left + vp.scrollLeft) - wnDrag.offsetX);
+  n.y = Math.max(0, (e.clientY - rect.top + vp.scrollTop) - wnDrag.offsetY);
+  const el = document.querySelector(`[data-wn-id="${n.id}"]`);
+  if (el) { el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; }
+});
+
+document.addEventListener('mouseup', e => {
+  if (wnDrag) {
+    document.querySelectorAll('.wn-note.dragging').forEach(el => el.classList.remove('dragging'));
+    save(); wnDrag = null;
+  }
+});
+
+// ── Home canvas page ─────────────────────────────────────────────
+let canvasDrag = null;     // { id, offsetX, offsetY } for dragging a note
+let lineDraw = null;       // { fromId, fromSide, x, y } while drawing a connector
+let canvasInitDone = false;
+
+function newNoteId() { return 'n' + uid(); }
+function newLineId() { return 'l' + uid(); }
+
+function getNote(id) { return state.homeNotes.find(n => n.id === id); }
+
+function addHomeNote(x, y) {
+  const note = { id: newNoteId(), text: '', x: x - 84, y: y - 45, starred: false };
+  state.homeNotes.push(note);
+  save();
+  renderCanvas();
+  // focus the new note's textarea
+  setTimeout(() => {
+    const ta = document.querySelector(`[data-note-id="${note.id}"] textarea`);
+    if (ta) ta.focus();
+  }, 30);
+}
+
+function deleteHomeNote(id) {
+  state.homeNotes = state.homeNotes.filter(n => n.id !== id);
+  state.homeLines = state.homeLines.filter(l => l.from !== id && l.to !== id);
+  save(); renderCanvas();
+}
+
+function toggleHomeStar(id) {
+  const n = getNote(id);
+  if (n) { n.starred = !n.starred; save(); renderCanvas(); }
+}
+
+function updateNoteText(id, text) {
+  const n = getNote(id);
+  if (n) { n.text = text; save(); }
+}
+
+function deleteLine(lineId) {
+  state.homeLines = state.homeLines.filter(l => l.id !== lineId);
+  save(); renderCanvas();
+}
+
+function clearCanvasPrompt() {
+  if (!state.homeNotes.length) return;
+  if (confirm('Remove all notes and connections from this board? This cannot be undone.')) {
+    state.homeNotes = [];
+    state.homeLines = [];
+    save(); renderCanvas();
+  }
+}
+
+function renderCanvas() {
+  const notesWrap = document.getElementById('canvas-notes');
+  const svg = document.getElementById('canvas-lines');
+  if (!notesWrap || !svg) return;
+
+  // notes
+  notesWrap.innerHTML = state.homeNotes.map(n => `
+    <div class="home-note${n.starred ? ' starred' : ''}" data-note-id="${n.id}"
+         style="left:${n.x}px; top:${n.y}px;"
+         onmousedown="onNoteMouseDown(event,'${n.id}')">
+      <textarea placeholder="Type a note…" oninput="onNoteInput(event,'${n.id}')" onmousedown="event.stopPropagation()">${esc(n.text)}</textarea>
+      <div class="home-note-controls">
+        <button class="hn-star${n.starred ? ' active' : ''}" onmousedown="event.stopPropagation()" onclick="toggleHomeStar('${n.id}')" title="${n.starred ? 'Unstar' : 'Star'}">
+          <i class="ti ti-star${n.starred ? '-filled' : ''}" aria-hidden="true"></i>
+        </button>
+        <button class="hn-del" onmousedown="event.stopPropagation()" onclick="deleteHomeNote('${n.id}')" title="Delete note">
+          <i class="ti ti-trash" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="connector-dot right"  onmousedown="event.stopPropagation();startLineDraw(event,'${n.id}')"></div>
+      <div class="connector-dot left"   onmousedown="event.stopPropagation();startLineDraw(event,'${n.id}')"></div>
+      <div class="connector-dot top"    onmousedown="event.stopPropagation();startLineDraw(event,'${n.id}')"></div>
+      <div class="connector-dot bottom" onmousedown="event.stopPropagation();startLineDraw(event,'${n.id}')"></div>
+    </div>
+  `).join('');
+
+  // lines (drawn between note centers)
+  const NOTE_W = 168, NOTE_H_EST = 90;
+  let svgHtml = '';
+  state.homeLines.forEach(l => {
+    const a = getNote(l.from), b = getNote(l.to);
+    if (!a || !b) return;
+    const ax = a.x + NOTE_W/2, ay = a.y + NOTE_H_EST/2;
+    const bx = b.x + NOTE_W/2, by = b.y + NOTE_H_EST/2;
+    const mx = (ax+bx)/2, my = (ay+by)/2;
+    svgHtml += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}"></line>`;
+    svgHtml += `<foreignObject x="${mx-9}" y="${my-9}" width="18" height="18">
+      <button class="line-del-btn" onclick="deleteLine('${l.id}')" title="Remove connection"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </foreignObject>`;
+  });
+  if (lineDraw) {
+    const a = getNote(lineDraw.fromId);
+    if (a) {
+      const ax = a.x + NOTE_W/2, ay = a.y + NOTE_H_EST/2;
+      svgHtml += `<line class="temp-line" x1="${ax}" y1="${ay}" x2="${lineDraw.x}" y2="${lineDraw.y}"></line>`;
+    }
+  }
+  svg.innerHTML = svgHtml;
+
+  canvasInitDone = true;
+}
+
+function onNoteInput(e, id) {
+  updateNoteText(id, e.target.value);
+}
+
+// dragging a note
+function onNoteMouseDown(e, id) {
+  if (e.target.closest('textarea, button, .connector-dot')) return;
+  const surface = document.getElementById('canvas-surface');
+  const rect = surface.getBoundingClientRect();
+  const n = getNote(id);
+  if (!n) return;
+  canvasDrag = {
+    id,
+    offsetX: (e.clientX - rect.left) - n.x,
+    offsetY: (e.clientY - rect.top) - n.y
+  };
+  const el = e.currentTarget;
+  el.classList.add('dragging');
+  e.preventDefault();
+}
+
+// drawing a connector line
+function startLineDraw(e, fromId) {
+  const surface = document.getElementById('canvas-surface');
+  const rect = surface.getBoundingClientRect();
+  lineDraw = {
+    fromId,
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
+  e.preventDefault();
+}
+
+document.addEventListener('mousemove', e => {
+  const surface = document.getElementById('canvas-surface');
+  if (!surface) return;
+  const rect = surface.getBoundingClientRect();
+
+  if (canvasDrag) {
+    const n = getNote(canvasDrag.id);
+    if (n) {
+      n.x = Math.max(0, (e.clientX - rect.left) - canvasDrag.offsetX);
+      n.y = Math.max(0, (e.clientY - rect.top) - canvasDrag.offsetY);
+      const el = document.querySelector(`[data-note-id="${n.id}"]`);
+      if (el) { el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; }
+      renderLinesOnly();
+    }
+  }
+
+  if (lineDraw) {
+    lineDraw.x = e.clientX - rect.left;
+    lineDraw.y = e.clientY - rect.top;
+    renderLinesOnly();
+  }
+});
+
+document.addEventListener('mouseup', e => {
+  if (canvasDrag) {
+    document.querySelectorAll('.home-note.dragging').forEach(el => el.classList.remove('dragging'));
+    save();
+    canvasDrag = null;
+  }
+  if (lineDraw) {
+    // did we release over another note (or its connector dot)?
+    const target = e.target.closest('.home-note');
+    if (target) {
+      const toId = target.getAttribute('data-note-id');
+      if (toId && toId !== lineDraw.fromId) {
+        const exists = state.homeLines.some(l =>
+          (l.from === lineDraw.fromId && l.to === toId) ||
+          (l.from === toId && l.to === lineDraw.fromId)
+        );
+        if (!exists) {
+          state.homeLines.push({ id: newLineId(), from: lineDraw.fromId, to: toId });
+          save();
+        }
+      }
+    }
+    lineDraw = null;
+    renderCanvas();
+  }
+});
+
+// lightweight re-render of just the lines (used during drag for performance)
+function renderLinesOnly() {
+  const svg = document.getElementById('canvas-lines');
+  if (!svg) return;
+  const NOTE_W = 168, NOTE_H_EST = 90;
+  let svgHtml = '';
+  state.homeLines.forEach(l => {
+    const a = getNote(l.from), b = getNote(l.to);
+    if (!a || !b) return;
+    const ax = a.x + NOTE_W/2, ay = a.y + NOTE_H_EST/2;
+    const bx = b.x + NOTE_W/2, by = b.y + NOTE_H_EST/2;
+    const mx = (ax+bx)/2, my = (ay+by)/2;
+    svgHtml += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}"></line>`;
+    svgHtml += `<foreignObject x="${mx-9}" y="${my-9}" width="18" height="18">
+      <button class="line-del-btn" onclick="deleteLine('${l.id}')" title="Remove connection"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </foreignObject>`;
+  });
+  if (lineDraw) {
+    const a = getNote(lineDraw.fromId);
+    if (a) {
+      const ax = a.x + NOTE_W/2, ay = a.y + NOTE_H_EST/2;
+      svgHtml += `<line class="temp-line" x1="${ax}" y1="${ay}" x2="${lineDraw.x}" y2="${lineDraw.y}"></line>`;
+    }
+  }
+  svg.innerHTML = svgHtml;
+}
+
+// click empty canvas to add a note
+function initCanvasClickHandler() {
+  const surface = document.getElementById('canvas-surface');
+  if (surface && !surface.dataset.clickBound) {
+    surface.dataset.clickBound = 'true';
+    surface.addEventListener('click', e => {
+      if (e.target === surface) {
+        const rect = surface.getBoundingClientRect();
+        addHomeNote(e.clientX - rect.left, e.clientY - rect.top);
+      }
+    });
+  }
+}
+initCanvasClickHandler();
+
+// ── Clients page ─────────────────────────────────────────────────
+if (!Array.isArray(state.clients)) state.clients = [];
+
+const CL_COLOURS = ['#378ADD','#6DB545','#E08030','#8860D0','#C94050','#C9A800','#20A0A0','#D05080'];
+let activeClientId = null;
+
+function clColour(id) {
+  let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return CL_COLOURS[h % CL_COLOURS.length];
+}
+function clInitials(name) {
+  const parts = (name || '').trim().split(/\s+/);
+  if (!parts[0]) return '?';
+  if (parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+  return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+}
+function getClient(id) { return state.clients.find(c => c.id === id); }
+
+function addClient() {
+  const c = { id: 'c'+uid(), name: '', notes: [] };
+  state.clients.unshift(c);
+  activeClientId = c.id;
+  save(); renderClients();
+  setTimeout(() => { const inp = document.querySelector('.cl-panel-name-input'); if(inp) inp.focus(); }, 40);
+}
+
+function deleteClient(id) {
+  if (!confirm('Delete this contractor and all their notes?')) return;
+  state.clients = state.clients.filter(c => c.id !== id);
+  if (activeClientId === id) activeClientId = state.clients[0]?.id || null;
+  save(); renderClients();
+}
+
+function selectClient(id) {
+  activeClientId = activeClientId === id ? null : id;
+  renderClients();
+}
+
+function updateClientName(id, val) {
+  const c = getClient(id); if (!c) return;
+  c.name = val; save();
+  // update badge live without full re-render
+  const badge = document.querySelector(`.cl-badge[data-cl-id="${id}"]`);
+  if (badge) {
+    badge.querySelector('.cl-badge-initials').textContent = clInitials(val);
+    badge.querySelector('.cl-badge-name').textContent = val || 'New contractor';
+  }
+  const avatar = document.querySelector('.cl-panel-avatar');
+  if (avatar) avatar.textContent = clInitials(val);
+}
+
+function addClientNote(cid) {
+  const c = getClient(cid); if (!c) return;
+  if (!Array.isArray(c.notes)) c.notes = [];
+  c.notes.push({ id: uid(), title: '', body: '' });
+  save(); renderClientPanel(c);
+  setTimeout(() => {
+    const inputs = document.querySelectorAll('.cl-note-title');
+    if (inputs.length) inputs[inputs.length-1].focus();
+  }, 30);
+}
+
+function deleteClientNote(cid, nid) {
+  const c = getClient(cid); if (!c) return;
+  c.notes = (c.notes || []).filter(n => n.id !== nid);
+  save(); renderClientPanel(c);
+}
+
+function updateClientNote(cid, nid, field, val) {
+  const c = getClient(cid); if (!c) return;
+  const n = (c.notes || []).find(n => n.id === nid); if (!n) return;
+  n[field] = val; save();
+}
+
+function renderClientPanel(c) {
+  const wrap = document.getElementById('cl-panel-wrap'); if (!wrap) return;
+  if (!c) { wrap.innerHTML = ''; return; }
+  const colour = clColour(c.id);
+  const notesHtml = (c.notes || []).map(n => `
+    <div class="cl-note-block">
+      <input class="cl-note-title" value="${esc(n.title)}" placeholder="Note title…"
+        oninput="updateClientNote('${c.id}','${n.id}','title',this.value)">
+      <textarea class="cl-note-body" placeholder="Add details, info, patterns…"
+        oninput="updateClientNote('${c.id}','${n.id}','body',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(n.body)}</textarea>
+      <button class="cl-note-del" onclick="deleteClientNote('${c.id}','${n.id}')" title="Remove note">
+        <i class="ti ti-x" aria-hidden="true"></i>
+      </button>
+    </div>`).join('');
+
+  wrap.innerHTML = `
+    <div class="cl-panel">
+      <div class="cl-panel-header">
+        <div class="cl-panel-avatar" style="background:${colour}">${clInitials(c.name)}</div>
+        <input class="cl-panel-name-input" value="${esc(c.name)}" placeholder="Contractor name…"
+          oninput="updateClientName('${c.id}',this.value)">
+        <button class="cl-panel-hbtn del" onclick="deleteClient('${c.id}')" title="Delete contractor">
+          <i class="ti ti-trash" aria-hidden="true"></i>
+        </button>
+        <button class="cl-panel-hbtn" onclick="selectClient('${c.id}')" title="Close">
+          <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="cl-notes-wrap">
+        ${notesHtml}
+        <button class="cl-add-note-btn" onclick="addClientNote('${c.id}')">
+          <i class="ti ti-plus" aria-hidden="true"></i> Add note
+        </button>
+      </div>
+    </div>`;
+}
+
+function renderClients() {
+  const strip = document.getElementById('cl-badge-strip');
+  const panelWrap = document.getElementById('cl-panel-wrap');
+  if (!strip) return;
+
+  const query = (document.getElementById('cl-search')?.value || '').trim().toLowerCase();
+  let list = state.clients;
+  if (query) list = list.filter(c =>
+    c.name.toLowerCase().includes(query) ||
+    (c.notes || []).some(n => n.title.toLowerCase().includes(query) || n.body.toLowerCase().includes(query))
+  );
+
+  if (!list.length) {
+    strip.innerHTML = `<span class="cl-badge-strip-label">Contractors</span>
+      <span style="font-size:13px;color:var(--text-tertiary)">${query ? 'No matches.' : 'No contractors yet — click Add contractor.'}</span>`;
+    if (panelWrap) panelWrap.innerHTML = '';
+    return;
+  }
+
+  const badgesHtml = list.map(c => {
+    const colour = clColour(c.id);
+    const isActive = c.id === activeClientId;
+    return `<button class="cl-badge${isActive ? ' active' : ''}" data-cl-id="${c.id}"
+        style="background:${colour}" onclick="selectClient('${c.id}')">
+      <span class="cl-badge-initials">${clInitials(c.name)}</span>
+      <span class="cl-badge-name">${esc(c.name) || 'New contractor'}</span>
+    </button>`;
+  }).join('');
+
+  strip.innerHTML = `<span class="cl-badge-strip-label">Contractors — click to open</span>${badgesHtml}`;
+
+  const active = activeClientId ? getClient(activeClientId) : null;
+  renderClientPanel(active);
+  // size any pre-filled textareas correctly on render
+  setTimeout(() => {
+    document.querySelectorAll('.cl-note-body').forEach(ta => {
+      ta.style.height = 'auto';
+      ta.style.height = ta.scrollHeight + 'px';
+    });
+  }, 10);
+}
+
+load();
+render();
+
+</script>
+</body>
+</html>

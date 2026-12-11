@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Siege — a chess tower-defense</title>
+<style>
+  :root{
+    --bg-void:#11150f;
+    --stone-light:#cbc3a6;
+    --stone-dark:#37432f;
+    --player-glow:#d98f3d;
+    --player-glow-dim:#7a5a2c;
+    --zombie-fog:#5c7a4a;
+    --zombie-fog-dim:#33422a;
+    --blood-rust:#8f3b2e;
+    --bone:#e8e2c9;
+    --bone-dim:#9a9581;
+    --gold:#e0b968;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:
+      radial-gradient(ellipse at 50% 0%, #26301f 0%, var(--bg-void) 55%);
+    color:var(--bone);
+    font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;
+    overflow-x:hidden;
+  }
+  .wrap{
+    max-width:900px;
+    margin:0 auto;
+    padding:18px 14px 60px;
+  }
+  h1{
+    text-align:center;
+    font-weight:400;
+    font-size:2.1rem;
+    letter-spacing:0.28em;
+    text-transform:uppercase;
+    color:var(--bone);
+    margin:6px 0 2px;
+    text-shadow:0 0 18px rgba(217,143,61,0.35);
+  }
+  .subtitle{
+    text-align:center;
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.72rem;
+    letter-spacing:0.18em;
+    color:var(--bone-dim);
+    text-transform:uppercase;
+    margin-bottom:18px;
+  }
+
+  /* ---- HUD ---- */
+  .hud{
+    display:flex;
+    justify-content:space-between;
+    align-items:stretch;
+    gap:10px;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+  }
+  .hud-item{
+    flex:1 1 auto;
+    background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15));
+    border:1px solid rgba(232,226,201,0.15);
+    border-radius:4px;
+    padding:8px 14px;
+    min-width:110px;
+    text-align:center;
+  }
+  .hud-label{
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.62rem;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--bone-dim);
+    display:block;
+    margin-bottom:3px;
+  }
+  .hud-value{
+    font-family:"Consolas","Courier New",monospace;
+    font-size:1.3rem;
+    font-weight:bold;
+  }
+  #waveVal{color:var(--bone);}
+  #ticksVal{color:#c9d9a8;}
+
+  /* ---- Cadence control panel ---- */
+  .cadence-panel{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.15));
+    border:1px solid rgba(232,226,201,0.15);
+    border-radius:4px;
+    padding:10px 14px;
+    margin-bottom:14px;
+  }
+  .cadence-label{
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.62rem;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--bone-dim);
+    margin-right:2px;
+  }
+  .mode-btn{
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.68rem;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(232,226,201,0.25);
+    color:var(--bone-dim);
+    padding:6px 10px;
+    border-radius:3px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .mode-btn.active{
+    background:rgba(217,143,61,0.18);
+    border-color:var(--player-glow);
+    color:var(--bone);
+  }
+  .stepper{
+    display:flex; align-items:center; gap:6px;
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.75rem;
+  }
+  .stepper button{
+    width:24px; height:24px;
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(232,226,201,0.25);
+    color:var(--bone);
+    border-radius:3px;
+    cursor:pointer;
+    font-size:0.85rem;
+    line-height:1;
+  }
+  .stepper button:hover{ border-color:var(--gold); }
+  .stepper .stepval{ min-width:70px; text-align:center; color:var(--gold); }
+  .progress-wrap{
+    flex-basis:100%;
+    height:5px;
+    background:rgba(0,0,0,0.4);
+    border-radius:3px;
+    overflow:hidden;
+    margin-top:2px;
+  }
+  .progress-bar{
+    height:100%;
+    background:linear-gradient(90deg,var(--zombie-fog),#9fd07a);
+    width:0%;
+    transition:width .1s linear;
+  }
+
+  /* ---- Board ---- */
+  .board-frame{
+    position:relative;
+    border:2px solid #1b1f16;
+    border-radius:6px;
+    padding:6px;
+    background:#0b0d08;
+    box-shadow:inset 0 0 40px rgba(0,0,0,0.6), 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .board{
+    display:grid;
+    grid-template-columns:repeat(8, 1fr);
+    grid-template-rows:repeat(12, 1fr);
+    gap:2px;
+    aspect-ratio:8/12;
+    width:100%;
+  }
+  .sq{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:1.5rem;
+    cursor:default;
+    user-select:none;
+    transition:background .2s ease, box-shadow .15s ease;
+  }
+  .sq.light{ background:var(--stone-light); }
+  .sq.dark{ background:var(--stone-dark); }
+  .sq[data-row="0"], .sq[data-row="1"]{ filter:saturate(1.15) brightness(0.85); }
+  .sq.no-fire{ filter:grayscale(0.7) brightness(0.5); }
+  .sq.no-fire::after{
+    content:"";
+    position:absolute; inset:0;
+    background:repeating-linear-gradient(135deg, rgba(0,0,0,0.22) 0 7px, transparent 7px 14px);
+    pointer-events:none;
+  }
+  .sq.frontier{ border-top:2px dashed rgba(224,185,104,0.55); }
+  .row-tint-0{ box-shadow: inset 0 0 22px 4px rgba(92,122,74,0.55); }
+  .row-tint-1{ box-shadow: inset 0 0 16px 2px rgba(92,122,74,0.32); }
+  .row-tint-glow{ box-shadow: inset 0 0 18px 3px rgba(217,143,61,0.35); }
+  .sq.selectable{ box-shadow:inset 0 0 0 3px var(--gold); cursor:pointer; }
+  .sq.selected{ box-shadow:inset 0 0 0 3px #fff; }
+  .sq.hit-flash{ animation:hitflash 0.35s ease; }
+  @keyframes hitflash{
+    0%{ background:#ffffff; }
+    100%{ }
+  }
+  .rank-label{
+    position:absolute; left:2px; top:1px;
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.5rem; color:rgba(0,0,0,0.35);
+  }
+
+  .piece{
+    width:78%;
+    height:78%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,0.55));
+    transition:transform .12s ease;
+  }
+  .piece-shape{ width:100%; height:100%; display:block; }
+  .piece.player .piece-shape{ fill:#f7f1e0; stroke:#1c1206; stroke-width:3; stroke-linejoin:round; }
+  .piece.zombie .piece-shape{ fill:#86b25c; stroke:#16210d; stroke-width:3; stroke-linejoin:round; }
+  .piece.shake{ animation:shake 0.3s ease; }
+  @keyframes shake{
+    0%,100%{ transform:translate(0,0); }
+    25%{ transform:translate(-3px,1px) rotate(-4deg); }
+    75%{ transform:translate(3px,-1px) rotate(4deg); }
+  }
+  /* ---- Wave banner ---- */
+  .wave-banner{
+    position:fixed; top:16%; left:50%; transform:translate(-50%,-20px);
+    background:linear-gradient(180deg, rgba(20,25,15,0.96), rgba(10,12,8,0.96));
+    border:1px solid var(--zombie-fog);
+    padding:16px 34px;
+    text-align:center;
+    border-radius:4px;
+    z-index:50;
+    opacity:0;
+    box-shadow:0 10px 40px rgba(0,0,0,0.7), 0 0 30px rgba(92,122,74,0.35);
+    animation:bannerIn 2.6s ease forwards;
+    pointer-events:none;
+  }
+  @keyframes bannerIn{
+    0%{ opacity:0; transform:translate(-50%,-40px); }
+    12%{ opacity:1; transform:translate(-50%,0); }
+    82%{ opacity:1; transform:translate(-50%,0); }
+    100%{ opacity:0; transform:translate(-50%,-16px); }
+  }
+  .wave-banner .wtitle{
+    font-family:"Consolas","Courier New",monospace;
+    letter-spacing:0.2em; text-transform:uppercase; font-size:0.7rem; color:var(--bone-dim);
+  }
+  .wave-banner .wnum{
+    font-size:2.2rem; letter-spacing:0.15em; color:#c9d9a8; text-shadow:0 0 16px rgba(92,122,74,0.7);
+  }
+
+  .zone-note{
+    text-align:center;
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.65rem;
+    letter-spacing:0.02em;
+    color:var(--bone-dim);
+    max-width:560px;
+    margin:0 auto 10px;
+    line-height:1.5;
+  }
+
+  .hint{
+    text-align:center;
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.68rem;
+    color:var(--bone-dim);
+    margin-top:10px;
+    min-height:1.4em;
+    letter-spacing:0.03em;
+  }
+
+  /* ---- Log ---- */
+  .log{
+    margin-top:14px;
+    background:rgba(0,0,0,0.35);
+    border:1px solid rgba(232,226,201,0.1);
+    border-radius:4px;
+    padding:8px 10px;
+    height:110px;
+    overflow-y:auto;
+    font-family:"Consolas","Courier New",monospace;
+    font-size:0.72rem;
+    color:var(--bone-dim);
+    line-height:1.5;
+  }
+  .log div{ opacity:0; animation:login .3s ease forwards; }
+  @keyframes login{ from{opacity:0; transform:translateX(-4px);} to{opacity:1; transform:translateX(0);} }
+  .log .lg-hit{ color:#e0b968; }
+  .log .lg-kill{ color:#c9d9a8; }
+  .log .lg-breach{ color:var(--blood-rust); }
+  .log .lg-wave{ color:#9fd07a; }
+
+  /* ---- Overlay (game over) ---- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(6,8,4,0.88);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    z-index:100; text-align:center; padding:20px;
+  }
+  .overlay h2{ font-size:2.2rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--blood-rust); margin-bottom:6px; }
+  .overlay p{ font-family:"Consolas","Courier New",monospace; color:var(--bone-dim); margin:4px 0 20px; }
+  .overlay button{
+    background:linear-gradient(180deg,var(--player-glow),#a5661f);
+    border:1px solid #6b4416; color:#1a1200; font-weight:bold;
+    padding:10px 26px; border-radius:4px; cursor:pointer;
+    font-family:"Consolas","Courier New",monospace; letter-spacing:0.1em; text-transform:uppercase;
+  }
+  .overlay h2.win{ color:#c9d9a8; text-shadow:0 0 18px rgba(92,122,74,0.6); }
+  .overlay .btn-row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .overlay button.secondary{ background:transparent; color:var(--bone-dim); border:1px solid rgba(232,226,201,0.3); }
+
+  @media (max-width:520px){
+    h1{ font-size:1.4rem; letter-spacing:0.16em; }
+    .hud-value{ font-size:1.05rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Siege</h1>
+  <div class="subtitle">full army · real chess rules · the dead don't wait their turn</div>
+
+  <div class="hud">
+    <div class="hud-item"><span class="hud-label">Level</span><span class="hud-value" id="levelVal">1</span></div>
+    <div class="hud-item"><span class="hud-label">Wave</span><span class="hud-value" id="waveVal">0</span></div>
+    <div class="hud-item"><span class="hud-label">Next wave</span><span class="hud-value" id="nextWaveVal" style="font-size:0.95rem;">—</span></div>
+    <div class="hud-item"><span class="hud-label">Enemy Moves</span><span class="hud-value" id="ticksVal">0</span></div>
+  </div>
+
+  <div class="cadence-panel">
+    <span class="cadence-label">Pace:</span>
+    <button class="mode-btn" id="modeMovesBtn">Move-paced</button>
+    <button class="mode-btn" id="modeTimeBtn">Real-time</button>
+    <div class="stepper" id="movesStepper">
+      <button id="movesMinus">−</button>
+      <span class="stepval" id="movesStepVal">every 2 moves</span>
+      <button id="movesPlus">+</button>
+    </div>
+    <div class="stepper" id="timeStepper" style="display:none;">
+      <button id="timeMinus">−</button>
+      <span class="stepval" id="timeStepVal">every 2.0s</span>
+      <button id="timePlus">+</button>
+    </div>
+    <span class="cadence-label" style="margin-left:6px;">Waves:</span>
+    <button class="mode-btn" id="waveTimedBtn">Timed</button>
+    <button class="mode-btn" id="waveClearBtn">When cleared</button>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  </div>
+
+  <div class="zone-note" id="zoneNote">The greyed rows are a spawn buffer — you can see zombies gather there, but you can't reach them. Their pawns can still strike into your ground once they cross the line.</div>
+
+  <div class="board-frame">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="hint" id="hint">Select one of your pieces to move it.</div>
+
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const COLS = 8, ROWS = 12;
+  const NOFIRE_ROWS = 4; // top N rows: zombies spawn/gather here, out of your reach
+
+  // ---------- piece definitions ----------
+  const PLAYER_DEFS = {
+    P: { name:"Pawn" ,   sym:"P" },
+    N: { name:"Knight",  sym:"N" },
+    B: { name:"Bishop",  sym:"B" },
+    R: { name:"Rook",    sym:"R" },
+    Q: { name:"Queen",   sym:"Q" },
+    K: { name:"King",    sym:"K" },
+  };
+  const ZOMBIE_DEFS = {
+    zp: { name:"Pawn Zombie",   sym:"P", minWave:1 },
+    zn: { name:"Knight Zombie", sym:"N", minWave:2 },
+    zb: { name:"Bishop Zombie", sym:"B", minWave:3 },
+    zr: { name:"Rook Zombie",   sym:"R", minWave:4 },
+    zq: { name:"Queen Zombie",  sym:"Q", minWave:5 },
+  };
+  const ZOMBIE_BASE = { zp:"P", zn:"N", zb:"B", zr:"R", zq:"Q" };
+
+  // ---------- levels ----------
+  // Each level is 5 waves. Clear the board after the 5th wave to win it.
+  // Your army resets to the full lineup at the start of every level.
+  //   ai    : which enemy brain it uses (see AI_TIERS)
+  //   pool  : zombie types that can appear
+  //   sizes : how many zombies each of the 5 waves brings
+  //   boss  : { waveNumber: extraQueens }
+  //   promote : your pawns become Queens on reaching the grey line (hard levels only)
+  const WAVES_PER_LEVEL = 5;
+  const LEVELS = [
+    { name:"The Fog Stirs",   ai:0, pool:["zp","zn"],                sizes:[2,2,3,3,4] },
+    { name:"Shambling Ranks", ai:1, pool:["zp","zn","zb"],           sizes:[3,3,4,4,5] },
+    { name:"Wall Breakers",   ai:2, pool:["zp","zn","zb","zr"],      sizes:[4,4,5,5,6] },
+    { name:"The Royal Court", ai:3, pool:["zp","zn","zb","zr","zq"], sizes:[4,5,5,6,7], boss:{5:1}, promote:true },
+    { name:"Last Stand",      ai:4, pool:["zp","zn","zb","zr","zq"], sizes:[5,5,6,7,8], boss:{3:1,5:2}, promote:true },
+  ];
+
+  // Plain solid silhouettes, built from basic shapes on a shared 100x100
+  // grid so every piece reads at a glance without depending on any font.
+  const PIECE_BASE_SVG = '<ellipse cx="50" cy="89" rx="27" ry="6"/>';
+  const PIECE_SHAPES = {
+    P: `<circle cx="50" cy="34" r="13"/><polygon points="37,50 63,50 71,80 29,80"/>${PIECE_BASE_SVG}`,
+    N: `<polygon points="42,14 50,20 64,26 70,40 66,55 72,80 28,80 34,58 24,52 30,44 22,36 32,32 26,22"/>${PIECE_BASE_SVG}`,
+    B: `<circle cx="50" cy="24" r="8"/><rect x="44" y="34" width="12" height="8" rx="2"/><ellipse cx="50" cy="60" rx="19" ry="24"/>${PIECE_BASE_SVG}`,
+    R: `<rect x="29" y="18" width="9" height="16"/><rect x="45.5" y="18" width="9" height="16"/><rect x="62" y="18" width="9" height="16"/><rect x="27" y="32" width="46" height="10"/><rect x="30" y="40" width="40" height="40" rx="2"/>${PIECE_BASE_SVG}`,
+    Q: `<circle cx="32" cy="26" r="6"/><circle cx="41" cy="20" r="6"/><circle cx="50" cy="16" r="7"/><circle cx="59" cy="20" r="6"/><circle cx="68" cy="26" r="6"/><rect x="30" y="32" width="40" height="10"/><ellipse cx="50" cy="62" rx="20" ry="22"/>${PIECE_BASE_SVG}`,
+    K: `<rect x="46" y="8" width="8" height="22"/><rect x="38" y="15" width="24" height="8"/><rect x="30" y="32" width="40" height="10"/><ellipse cx="50" cy="62" rx="20" ry="22"/>${PIECE_BASE_SVG}`,
+  };
+  function pieceBaseType(p){
+    return p.side==="player" ? p.type : (ZOMBIE_BASE[p.type] || "P");
+  }
+
+  const KING_ROW = 11;
+  const KING_COL = 4;
+
+  // ---------- state ----------
+  let state = null;
+
+  function freshState(){
+    return {
+      level: 1,
+      wavesSpawned: 0,
+      totalWaves: 0,
+      epoch: 0,
+      stallTicks: 0,
+      surgeTicks: 0,
+      levelDone: false,
+      enemyTicks: 0,
+      board: makeEmptyBoard(),
+      selected: null,
+      legalTargets: [],
+      gameOver: false,
+      won: false,
+      idCounter: 1,
+      locked: false,
+      cadenceMode: "moves",     // "moves" | "time"
+      movesPerTick: 2,
+      moveProgress: 0,
+      secondsPerTick: 2.0,
+      timeProgressMs: 0,
+      waveEveryTicks: 4,
+      ticksSinceWave: 0,
+      waveTimer: true,          // true: a wave every few enemy moves. false: next wave only once the board is clear
+    };
+  }
+
+  function makeEmptyBoard(){
+    const b = [];
+    for(let r=0;r<ROWS;r++){ b.push(new Array(COLS).fill(null)); }
+    return b;
+  }
+
+  function newPiece(typeKey, side){
+    return {
+      id: state.idCounter++,
+      type: typeKey,
+      side: side,
+      moved: false,
+    };
+  }
+
+  function initGame(){
+    const prev = state;
+    state = freshState();
+    if(prev){
+      ["cadenceMode","movesPerTick","secondsPerTick","waveTimer"].forEach(k=>{ state[k] = prev[k]; });
+    }
+    setupLevel(1);
+  }
+
+  function levelCfg(){ return LEVELS[Math.min(state.level, LEVELS.length) - 1]; }
+
+  // Resets the board to the full chess lineup and starts the level's first wave.
+  function setupLevel(n){
+    state.level = n;
+    state.epoch += 1;
+    state.board = makeEmptyBoard();
+    const backRank = ["R","N","B","Q","K","B","N","R"];
+    for(let c=0;c<COLS;c++){
+      state.board[KING_ROW][c] = newPiece(backRank[c], "player");
+      state.board[KING_ROW-1][c] = newPiece("P", "player");
+    }
+    state.wavesSpawned = 0;
+    state.ticksSinceWave = 0;
+    state.moveProgress = 0;
+    state.timeProgressMs = 0;
+    state.stallTicks = 0;
+    state.surgeTicks = 0;
+    state.selected = null;
+    state.legalTargets = [];
+    state.locked = false;
+    state.levelDone = false;
+    state.gameOver = false;
+    const cfg = levelCfg();
+    log(`— Level ${n}: ${cfg.name} —`, "lg-wave");
+    if(cfg.promote) log("On this level your pawns promote if they reach the grey line.", "lg-wave");
+    spawnWave(true);
+    hintEl.textContent = "Select one of your pieces to move it.";
+    render();
+    showBanner(`level ${n}`, cfg.name);
+  }
+
+  // ---------- helpers ----------
+  function inBounds(r,c){ return r>=0 && r<ROWS && c>=0 && c<COLS; }
+  function pieceDef(p){ return p.side==="player" ? PLAYER_DEFS[p.type] : ZOMBIE_DEFS[p.type]; }
+  function key(r,c){ return r+","+c; }
+
+  function log(msg, cls){
+    const el = document.getElementById("log");
+    const div = document.createElement("div");
+    if(cls) div.className = cls;
+    div.textContent = msg;
+    el.appendChild(div);
+    el.scrollTop = el.scrollHeight;
+    while(el.children.length > 60){ el.removeChild(el.firstChild); }
+  }
+
+  // ---------- movement rules (player pieces, real chess) ----------
+  function legalMovesFor(r,c){
+    const p = state.board[r][c];
+    if(!p || p.side!=="player") return [];
+    const moves = [];
+    switch(p.type){
+      case "P": {
+        const fr = r-1;
+        if(inBounds(fr,c) && !state.board[fr][c]) moves.push({r:fr,c:c,type:"move"});
+        if(!p.moved && inBounds(r-2,c) && !state.board[r-1][c] && !state.board[r-2][c]) moves.push({r:r-2,c:c,type:"move"});
+        [[fr,c-1],[fr,c+1]].forEach(([nr,nc])=>{
+          if(inBounds(nr,nc)){
+            const occ = state.board[nr][nc];
+            if(occ && occ.side==="zombie") moves.push({r:nr,c:nc,type:"attack"});
+          }
+        });
+        break;
+      }
+      case "N": {
+        const deltas = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        deltas.forEach(([dr,dc])=>{
+          const nr=r+dr, nc=c+dc;
+          if(!inBounds(nr,nc)) return;
+          const occ = state.board[nr][nc];
+          if(!occ) moves.push({r:nr,c:nc,type:"move"});
+          else if(occ.side==="zombie") moves.push({r:nr,c:nc,type:"attack"});
+        });
+        break;
+      }
+      case "B": case "R": case "Q": {
+        const dirs = [];
+        if(p.type==="B"||p.type==="Q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        if(p.type==="R"||p.type==="Q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        dirs.forEach(([dr,dc])=>{
+          let nr=r+dr, nc=c+dc;
+          while(inBounds(nr,nc)){
+            const occ = state.board[nr][nc];
+            if(!occ){ moves.push({r:nr,c:nc,type:"move"}); }
+            else{
+              if(occ.side==="zombie") moves.push({r:nr,c:nc,type:"attack"});
+              break;
+            }
+            nr+=dr; nc+=dc;
+          }
+        });
+        break;
+      }
+      case "K": {
+        for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+          if(dr===0&&dc===0) continue;
+          const nr=r+dr, nc=c+dc;
+          if(!inBounds(nr,nc)) continue;
+          const occ = state.board[nr][nc];
+          if(!occ) moves.push({r:nr,c:nc,type:"move"});
+          else if(occ.side==="zombie") moves.push({r:nr,c:nc,type:"attack"});
+        }
+        // Castling: king and the chosen rook must both be untouched, and
+        // every square between them empty. No check/threat restriction —
+        // this game has no "check" concept anywhere else, so castling
+        // doesn't invent one just for itself.
+        if(!p.moved && r===KING_ROW && c===KING_COL){
+          const ksRook = state.board[r][7];
+          if(ksRook && ksRook.side==="player" && ksRook.type==="R" && !ksRook.moved
+             && !state.board[r][5] && !state.board[r][6]){
+            moves.push({r:r, c:6, type:"castle"});
+          }
+          const qsRook = state.board[r][0];
+          if(qsRook && qsRook.side==="player" && qsRook.type==="R" && !qsRook.moved
+             && !state.board[r][1] && !state.board[r][2] && !state.board[r][3]){
+            moves.push({r:r, c:2, type:"castle"});
+          }
+        }
+        break;
+      }
+    }
+    // The top NOFIRE_ROWS rows are a spawn buffer: you can see zombies
+    // gather there, but you can't move or attack into it.
+    return moves.filter(m => m.r >= NOFIRE_ROWS);
+  }
+
+  // ---------- combat ----------
+  // Instant capture, chess-style: the mover always ends up on the target square.
+  function resolvePlayerAction(fromR, fromC, toR, toC){
+    const attacker = state.board[fromR][fromC];
+
+    // Castling: king jumps 2 squares along its home row and brings the
+    // rook to the square it hopped over, both in one player turn.
+    if(attacker.type==="K" && !attacker.moved && fromR===toR && Math.abs(toC-fromC)===2){
+      const kingside = toC > fromC;
+      const rookFromC = kingside ? 7 : 0;
+      const rookToC = kingside ? toC-1 : toC+1;
+      const rook = state.board[fromR][rookFromC];
+      if(rook && rook.side==="player" && rook.type==="R" && !rook.moved){
+        state.board[toR][toC] = attacker;
+        state.board[fromR][fromC] = null;
+        attacker.moved = true;
+        state.board[fromR][rookToC] = rook;
+        state.board[fromR][rookFromC] = null;
+        rook.moved = true;
+        log(`Your King castles ${kingside ? "kingside" : "queenside"}.`, "lg-hit");
+        onPlayerMoveCompleted();
+        return;
+      }
+    }
+
+    const defender = state.board[toR][toC];
+    if(defender && defender.side==="zombie"){
+      log(`Your ${pieceDef(attacker).name} captures a ${pieceDef(defender).name}.`, "lg-kill");
+      flashHit(toR,toC);
+    }
+    state.board[toR][toC] = attacker;
+    state.board[fromR][fromC] = null;
+    attacker.moved = true;
+
+    // Hard levels only: a pawn that makes it to the edge of the grey zone promotes.
+    if(attacker.type==="P" && toR===NOFIRE_ROWS && levelCfg().promote){
+      attacker.type = "Q";
+      flashHit(toR,toC);
+      log("Your pawn reaches the grey line and promotes to a Queen!", "lg-wave");
+    }
+    onPlayerMoveCompleted();
+  }
+
+  // ---------- zombie AI ----------
+  // Every zombie type gets real chess movement — sliding pieces slide their
+  // full range (blocked by the first piece in the way, capturing it if it's
+  // yours), knights get all 8 jumps, pawns move/capture like real pawns but
+  // toward increasing row (down the board, since row 0 is their spawn edge).
+  const PLAYER_PIECE_VALUE = { K:1000, Q:9, R:5, B:3, N:3, P:1 };
+
+  function zombieLegalMoves(r,c){
+    const z = state.board[r][c];
+    if(!z || z.side!=="zombie") return [];
+    const moves = [];
+    switch(z.type){
+      case "zp": {
+        const fr = r+1;
+        if(inBounds(fr,c) && !state.board[fr][c]) moves.push({r:fr,c:c,type:"move"});
+        if(!z.moved && inBounds(r+2,c) && !state.board[r+1][c] && !state.board[r+2][c]) moves.push({r:r+2,c:c,type:"move"});
+        [[fr,c-1],[fr,c+1]].forEach(([nr,nc])=>{
+          if(inBounds(nr,nc)){
+            const occ = state.board[nr][nc];
+            if(occ && occ.side==="player") moves.push({r:nr,c:nc,type:"capture"});
+          }
+        });
+        break;
+      }
+      case "zn": {
+        const deltas = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        deltas.forEach(([dr,dc])=>{
+          const nr=r+dr, nc=c+dc;
+          if(!inBounds(nr,nc)) return;
+          const occ = state.board[nr][nc];
+          if(!occ) moves.push({r:nr,c:nc,type:"move"});
+          else if(occ.side==="player") moves.push({r:nr,c:nc,type:"capture"});
+        });
+        break;
+      }
+      case "zb": case "zr": case "zq": {
+        // Bishop slides its full diagonal (naturally capped by board width).
+        // Rook is capped to 5 squares in any direction — full-board rook
+        // range meant it could snipe you from off-screen the instant it
+        // spawned. Queen keeps full horizontal and diagonal range, but her
+        // vertical push (the direction that closes distance fastest) gets
+        // the same 5-square cap as the rook.
+        const dirSpecs = [];
+        if(z.type==="zb"){
+          [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(d=>dirSpecs.push({d, max:Infinity}));
+        }
+        if(z.type==="zr"){
+          [[-1,0],[1,0],[0,-1],[0,1]].forEach(d=>dirSpecs.push({d, max:5}));
+        }
+        if(z.type==="zq"){
+          [[-1,-1],[-1,1],[1,-1],[1,1],[0,-1],[0,1]].forEach(d=>dirSpecs.push({d, max:Infinity}));
+          dirSpecs.push({d:[-1,0], max:5});
+          dirSpecs.push({d:[1,0],  max:5});
+        }
+        dirSpecs.forEach(({d:[dr,dc], max})=>{
+          let nr=r+dr, nc=c+dc, steps=0;
+          while(inBounds(nr,nc) && steps<max){
+            const occ = state.board[nr][nc];
+            if(!occ){ moves.push({r:nr,c:nc,type:"move"}); }
+            else{
+              if(occ.side==="player") moves.push({r:nr,c:nc,type:"capture"});
+              break;
+            }
+            nr+=dr; nc+=dc; steps++;
+          }
+        });
+        break;
+      }
+    }
+    return moves;
+  }
+
+  // ---------- enemy brain ----------
+  // Enemy takes exactly one move per turn, like a real opponent.
+  // Level 1 (tier 0) is the original greedy brain: capture if possible,
+  // otherwise advance as far as it can.
+  // Later levels score every legal move on chess ideas instead:
+  //   - don't walk onto a square you can be taken on for free
+  //   - prefer squares another zombie guards, so they advance in supported groups
+  //   - reward moves that attack your pieces (forks and King pressure score extra)
+  // Your pieces can't reach the grey rows, so zombies are safe there and
+  // naturally gather. If nothing happens for a few turns they SURGE: caution
+  // drops and the massed group pushes in together.
+  const ZOMBIE_VALUE = { zp:1, zn:3, zb:3, zr:5, zq:9 };
+  const AI_TIERS = [
+    // advance: reward per row gained      expo: fear of an attacked square
+    // support: reward per guarding zombie  threat: reward for what the square attacks
+    // stallLimit: quiet turns before a surge    surgeLen: how long a surge lasts
+    { advance:1.0,  expo:0, support:0,    threat:0,   captureBase:20,  stallLimit:99, surgeLen:0  },
+    { advance:0.25, expo:1, support:0,    threat:0,   captureBase:1.5, stallLimit:8,  surgeLen:6  },
+    { advance:0.2,  expo:1, support:0.45, threat:0,   captureBase:1.5, stallLimit:6,  surgeLen:8  },
+    { advance:0.2,  expo:1, support:0.45, threat:1,   captureBase:1.5, stallLimit:5,  surgeLen:9  },
+    { advance:0.2,  expo:1, support:0.5,  threat:1.2, captureBase:1.5, stallLimit:4,  surgeLen:10 },
+  ];
+  const DUMMY_TARGET = { id:-1, side:"player", type:"P", moved:true };
+
+  // values of every player piece that could capture on (r,c) right now
+  function playerAttackersOf(r,c){
+    const vals = [];
+    for(let pr=0;pr<ROWS;pr++) for(let pc=0;pc<COLS;pc++){
+      const p = state.board[pr][pc];
+      if(!p || p.side!=="player") continue;
+      if(legalMovesFor(pr,pc).some(m=>m.r===r && m.c===c && m.type==="attack")){
+        vals.push(Math.min(PLAYER_PIECE_VALUE[p.type], 4));
+      }
+    }
+    return vals;
+  }
+
+  // how many zombies could recapture on (r,c) (caller places a stand-in target there)
+  function zombieDefendersOf(r,c){
+    let n = 0;
+    for(let zr=0;zr<ROWS;zr++) for(let zc=0;zc<COLS;zc++){
+      const z = state.board[zr][zc];
+      if(!z || z.side!=="zombie") continue;
+      if(zombieLegalMoves(zr,zc).some(m=>m.r===r && m.c===c && m.type==="capture")) n++;
+    }
+    return n;
+  }
+
+  // Try the move on the board, measure it, put everything back.
+  function scoreZombieMove(cd, tier, ctx){
+    const { originR, originC, move } = cd;
+    const z = state.board[originR][originC];
+    const zVal = ZOMBIE_VALUE[z.type] || 1;
+    const captured = state.board[move.r][move.c];
+    let attackers = [], defenders = 0, defendersBefore = 0;
+    const threatVals = [];
+    if(tier.support){
+      state.board[originR][originC] = DUMMY_TARGET;
+      try{ defendersBefore = zombieDefendersOf(originR, originC); }
+      finally{ state.board[originR][originC] = z; }
+    }
+    state.board[originR][originC] = null;
+    state.board[move.r][move.c] = z;
+    try{
+      attackers = playerAttackersOf(move.r, move.c);
+      if(tier.threat){
+        zombieLegalMoves(move.r, move.c).forEach(m=>{
+          if(m.type==="capture"){
+            threatVals.push(PLAYER_PIECE_VALUE[state.board[m.r][m.c].type] || 1);
+          }
+        });
+      }
+      state.board[move.r][move.c] = DUMMY_TARGET;
+      defenders = zombieDefendersOf(move.r, move.c);
+    } finally {
+      state.board[move.r][move.c] = captured;
+      state.board[originR][originC] = z;
+    }
+
+    // expected loss if the player takes it: all of it if unguarded,
+    // otherwise only what the trade costs (guarded pieces can recapture)
+    let exposure = 0;
+    if(attackers.length){
+      const cheapest = Math.min(...attackers);
+      exposure = defenders>0 ? Math.max(0, zVal - cheapest) : zVal;
+    }
+
+    let s = 0;
+    if(captured) s += (PLAYER_PIECE_VALUE[captured.type] || 1) + tier.captureBase;
+    s -= tier.expo * ctx.expoFactor * exposure;
+    // reward gaining cover, penalise leaving it — but only the change counts,
+    // so hopping between equally guarded squares earns nothing
+    s += tier.support * (Math.min(defenders,3) - Math.min(defendersBefore,3)) * (ctx.surging ? 1.5 : 1);
+    s += tier.advance * (ctx.surging ? 2.5 : 1) * (move.r - originR);
+    if(tier.threat && threatVals.length){
+      s += tier.threat * 0.15 * threatVals.reduce((a,v)=>a+Math.min(v,9),0);
+      if(threatVals.filter(v=>v>=3).length >= 2) s += tier.threat * 1.5;  // fork
+      if(threatVals.some(v=>v>=1000)) s += 3;                            // King under fire
+    }
+    if(z.type==="zp" && move.r===ROWS-1) s += 6;                          // about to promote
+    return s + Math.random()*0.25;                                        // keep it from being predictable
+  }
+
+  function runZombieSingleMove(){
+    const cfg = levelCfg();
+    const tier = AI_TIERS[cfg.ai];
+    const candidates = [];
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      const z = state.board[r][c];
+      if(!z || z.side!=="zombie") continue;
+      zombieLegalMoves(r,c).forEach(move=>{
+        candidates.push({ originR:r, originC:c, move });
+      });
+    }
+    if(!candidates.length) return; // no zombie on the board can move
+
+    let chosen;
+    if(cfg.ai === 0){
+      const captures = candidates.filter(cd=>cd.move.type==="capture");
+      if(captures.length){
+        let bestVal = -1, best = [];
+        captures.forEach(cd=>{
+          const occ = state.board[cd.move.r][cd.move.c];
+          const val = PLAYER_PIECE_VALUE[occ.type] || 1;
+          if(val > bestVal){ bestVal = val; best = [cd]; }
+          else if(val === bestVal){ best.push(cd); }
+        });
+        chosen = best[Math.floor(Math.random()*best.length)];
+      } else {
+        const advances = candidates.filter(cd=>cd.move.type==="move");
+        const maxRow = Math.max(...advances.map(cd=>cd.move.r));
+        const bestAdv = advances.filter(cd=>cd.move.r===maxRow);
+        chosen = bestAdv[Math.floor(Math.random()*bestAdv.length)];
+      }
+    } else {
+      const surging = state.surgeTicks > 0;
+      const ctx = { surging, expoFactor: surging ? 0.2 : 1 };
+      let bestScore = -Infinity;
+      candidates.forEach(cd=>{
+        const sc = scoreZombieMove(cd, tier, ctx);
+        if(sc > bestScore){ bestScore = sc; chosen = cd; }
+      });
+    }
+
+    const z = state.board[chosen.originR][chosen.originC];
+    const dest = chosen.move;
+    if(dest.type==="capture"){
+      const occ = state.board[dest.r][dest.c];
+      flashHit(dest.r,dest.c);
+      log(`A ${pieceDef(z).name} captures your ${pieceDef(occ).name}!`, "lg-breach");
+      const wasKing = occ.type==="K";
+      state.board[dest.r][dest.c] = z;
+      state.board[chosen.originR][chosen.originC] = null;
+      z.moved = true;
+      if(wasKing){ triggerGameOver(false); }
+    } else {
+      state.board[dest.r][dest.c] = z;
+      state.board[chosen.originR][chosen.originC] = null;
+      z.moved = true;
+    }
+
+    // A zombie pawn that reaches your back rank becomes a Queen, like real chess.
+    if(z.type==="zp" && dest.r===ROWS-1){
+      z.type = "zq";
+      flashHit(dest.r,dest.c);
+      log("A Pawn Zombie reaches your back rank and rises as a Queen Zombie!", "lg-breach");
+    }
+
+    // standoff bookkeeping for the smarter brains
+    if(cfg.ai > 0){
+      if(state.surgeTicks > 0){
+        state.surgeTicks -= 1;
+      } else if(dest.type==="capture"){
+        state.stallTicks = 0;
+      } else {
+        state.stallTicks += 1;
+        if(state.stallTicks >= tier.stallLimit){
+          state.surgeTicks = tier.surgeLen;
+          state.stallTicks = 0;
+          log("The dead have massed — they surge forward together!", "lg-breach");
+        }
+      }
+    }
+  }
+
+  function enemyTick(){
+    if(state.gameOver || state.locked) return;
+    state.moveProgress = 0;
+    state.timeProgressMs = 0;
+    state.locked = true;
+    const epoch = state.epoch;
+    hintEl.textContent = "Enemy's turn...";
+    render();
+    setTimeout(()=>{
+      if(state.epoch !== epoch) return;   // level was reset during the pause
+      runZombieSingleMove();
+      state.enemyTicks += 1;
+
+      state.ticksSinceWave += 1;
+      if(!state.gameOver && state.waveTimer && state.wavesSpawned < WAVES_PER_LEVEL && state.ticksSinceWave >= state.waveEveryTicks){
+        spawnWave();
+        state.ticksSinceWave = 0;
+      }
+
+      if(!state.gameOver && levelCheck()){ render(); return; }
+      state.locked = false;
+      if(!state.gameOver){
+        hintEl.textContent = "Select one of your pieces to move it.";
+      }
+      render();
+    }, 650);
+  }
+
+  function zombieCount(){
+    let n = 0;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      const p = state.board[r][c];
+      if(p && p.side==="zombie") n++;
+    }
+    return n;
+  }
+
+  // Board clear + all 5 waves out = level won. Board clear with waves still
+  // to come = the next wave arrives straight away instead of making you wait.
+  // Returns true if the level just ended.
+  function levelCheck(){
+    if(state.levelDone) return true;
+    if(zombieCount() > 0) return false;
+    if(state.wavesSpawned >= WAVES_PER_LEVEL){
+      triggerLevelComplete();
+      return true;
+    }
+    log("The field is clear — the next wave rushes in.", "lg-wave");
+    spawnWave();
+    state.ticksSinceWave = 0;
+    return false;
+  }
+
+  function onPlayerMoveCompleted(){
+    if(levelCheck()) return;
+    if(state.cadenceMode === "moves"){
+      state.moveProgress += 1;
+      if(state.moveProgress >= state.movesPerTick){
+        enemyTick();
+        return;
+      }
+    }
+    render();
+  }
+
+  // ---------- wave spawning ----------
+  function composeWave(cfg, waveIdx){
+    const n = cfg.sizes[Math.min(waveIdx, cfg.sizes.length-1)];
+    // mostly pawns with a few heavier pieces; queens only show up on boss waves
+    const weights = cfg.pool.map(t => t==="zp" ? 3 : (t==="zq" ? 0 : 1));
+    const total = weights.reduce((a,b)=>a+b,0);
+    const list = [];
+    for(let i=0;i<n;i++){
+      let roll = Math.random()*total, idx = 0;
+      while(idx < weights.length-1 && roll >= weights[idx]){ roll -= weights[idx]; idx++; }
+      list.push(cfg.pool[idx]);
+    }
+    const extraQueens = (cfg.boss && cfg.boss[waveIdx+1]) || 0;
+    for(let i=0;i<extraQueens;i++) list.push("zq");
+    return list;
+  }
+
+  // Pawns take the front row, heavier pieces stand behind them — a
+  // formation rather than a line of loners.
+  function placeZombie(type){
+    const rowOrder = type==="zp" ? [1,0] : [0,1];
+    for(const r of rowOrder){
+      const free = [];
+      for(let c=0;c<COLS;c++) if(!state.board[r][c]) free.push(c);
+      if(!free.length) continue;
+      let pool = free;
+      if(type!=="zp" && r===0){
+        const backed = free.filter(c => state.board[1][c] && state.board[1][c].side==="zombie");
+        if(backed.length) pool = backed;
+      }
+      const c = pool[Math.floor(Math.random()*pool.length)];
+      state.board[r][c] = newPiece(type,"zombie");
+      return true;
+    }
+    return false;
+  }
+
+  function spawnWave(silent){
+    const cfg = levelCfg();
+    state.wavesSpawned += 1;
+    state.totalWaves += 1;
+    const w = state.wavesSpawned;
+    const list = composeWave(cfg, w-1);
+    list.sort((a,b)=> (a==="zp"?0:1) - (b==="zp"?0:1));
+    let placed = 0;
+    list.forEach(t=>{ if(placeZombie(t)) placed++; });
+    const boss = !!(cfg.boss && cfg.boss[w]);
+    if(!silent) showBanner(boss ? "boss wave" : `level ${state.level}`, `Wave ${w} / ${WAVES_PER_LEVEL}`);
+    log(`— Wave ${w}/${WAVES_PER_LEVEL}: ${placed} zombie${placed===1?"":"s"} incoming${boss?" (queen among them)":""} —`, "lg-wave");
+  }
+
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]]=[arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  function triggerGameOver(won){
+    if(state.gameOver) return;
+    state.gameOver = true;
+    state.won = won;
+    render();
+    showOverlay(won);
+  }
+
+  function triggerLevelComplete(){
+    state.levelDone = true;
+    state.locked = true;
+    render();
+    showLevelOverlay(state.level >= LEVELS.length);
+  }
+
+  // ---------- UI: rendering ----------
+  const boardEl = document.getElementById("board");
+  const hintEl = document.getElementById("hint");
+
+  function render(){
+    document.getElementById("levelVal").textContent = state.level;
+    document.getElementById("waveVal").textContent = state.wavesSpawned + "/" + WAVES_PER_LEVEL;
+    const nw = document.getElementById("nextWaveVal");
+    if(state.wavesSpawned >= WAVES_PER_LEVEL) nw.textContent = "all out";
+    else if(!state.waveTimer) nw.textContent = "when clear";
+    else {
+      const left = Math.max(0, state.waveEveryTicks - state.ticksSinceWave);
+      nw.textContent = left + " enemy move" + (left===1 ? "" : "s");
+    }
+    document.getElementById("ticksVal").textContent = state.enemyTicks;
+    updateCadenceControls();
+
+    boardEl.innerHTML = "";
+    for(let r=0;r<ROWS;r++){
+      for(let c=0;c<COLS;c++){
+        const sq = document.createElement("div");
+        sq.className = "sq " + (((r+c)%2===0)?"light":"dark");
+        sq.dataset.row = r; sq.dataset.col = c;
+        if(r<=1) sq.classList.add(r===0?"row-tint-0":"row-tint-1");
+        if(r<NOFIRE_ROWS) sq.classList.add("no-fire");
+        if(r===NOFIRE_ROWS) sq.classList.add("frontier");
+        if(r>=9) sq.classList.add("row-tint-glow");
+
+        if(state.selected && state.selected.r===r && state.selected.c===c){
+          sq.classList.add("selected");
+        }
+        if(state.legalTargets.includes(key(r,c))){
+          sq.classList.add("selectable");
+        }
+
+        const p = state.board[r][c];
+        if(p){
+          const pieceWrap = document.createElement("div");
+          pieceWrap.className = "piece " + p.side;
+          pieceWrap.dataset.pid = p.id;
+          const baseType = pieceBaseType(p);
+          pieceWrap.innerHTML = `<svg class="piece-shape" viewBox="0 0 100 100">${PIECE_SHAPES[baseType]}</svg>`;
+          sq.appendChild(pieceWrap);
+        }
+
+        sq.addEventListener("click", onSquareClick);
+        boardEl.appendChild(sq);
+      }
+    }
+  }
+
+  function updateCadenceControls(){
+    document.getElementById("modeMovesBtn").classList.toggle("active", state.cadenceMode==="moves");
+    document.getElementById("modeTimeBtn").classList.toggle("active", state.cadenceMode==="time");
+    document.getElementById("waveTimedBtn").classList.toggle("active", state.waveTimer);
+    document.getElementById("waveClearBtn").classList.toggle("active", !state.waveTimer);
+    document.getElementById("movesStepper").style.display = state.cadenceMode==="moves" ? "flex" : "none";
+    document.getElementById("timeStepper").style.display = state.cadenceMode==="time" ? "flex" : "none";
+    document.getElementById("movesStepVal").textContent = `every ${state.movesPerTick} move${state.movesPerTick===1?"":"s"}`;
+    document.getElementById("timeStepVal").textContent = `every ${state.secondsPerTick.toFixed(1)}s`;
+
+    const bar = document.getElementById("progressBar");
+    if(state.cadenceMode==="moves"){
+      bar.style.width = (state.moveProgress/state.movesPerTick*100) + "%";
+    } else {
+      bar.style.width = (state.timeProgressMs/(state.secondsPerTick*1000)*100) + "%";
+    }
+  }
+
+  function onSquareClick(e){
+    if(state.gameOver || state.locked) return;
+    const r = parseInt(e.currentTarget.dataset.row,10);
+    const c = parseInt(e.currentTarget.dataset.col,10);
+
+    const p = state.board[r][c];
+    if(state.selected){
+      const targetKey = key(r,c);
+      if(state.legalTargets.includes(targetKey)){
+        resolvePlayerAction(state.selected.r, state.selected.c, r, c);
+        state.selected = null;
+        state.legalTargets = [];
+        hintEl.textContent = "Select one of your pieces to move it.";
+        render();
+        return;
+      }
+      if(p && p.side==="player"){
+        selectPiece(r,c);
+      } else {
+        state.selected = null;
+        state.legalTargets = [];
+        render();
+      }
+      return;
+    }
+
+    if(p && p.side==="player"){
+      selectPiece(r,c);
+    }
+  }
+
+  function selectPiece(r,c){
+    state.selected = {r,c};
+    const moves = legalMovesFor(r,c);
+    state.legalTargets = moves.map(m=>key(m.r,m.c));
+    const def = pieceDef(state.board[r][c]);
+    hintEl.textContent = `${def.name} selected — ${moves.length} move${moves.length===1?"":"s"} available.`;
+    render();
+  }
+
+  function flashHit(r,c){
+    const idx = r*COLS+c;
+    const sq = boardEl.children[idx];
+    if(!sq) return;
+    sq.classList.add("hit-flash");
+    const pieceWrap = sq.querySelector(".piece");
+    if(pieceWrap) pieceWrap.classList.add("shake");
+    setTimeout(()=>{
+      sq.classList.remove("hit-flash");
+      if(pieceWrap) pieceWrap.classList.remove("shake");
+    }, 320);
+  }
+
+  function showBanner(title, big){
+    const b = document.createElement("div");
+    b.className = "wave-banner";
+    b.innerHTML = `<div class="wtitle">${title}</div><div class="wnum">${big}</div>`;
+    document.body.appendChild(b);
+    setTimeout(()=>b.remove(), 2700);
+  }
+
+  function makeOverlay(inner){
+    const ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML = inner;
+    document.body.appendChild(ov);
+    return ov;
+  }
+
+  // defeat screen
+  function showOverlay(won){
+    const cfg = levelCfg();
+    const ov = makeOverlay(`
+      <h2>The Line Has Fallen</h2>
+      <p>Level ${state.level} · ${cfg.name} — you fell on wave ${state.wavesSpawned} of ${WAVES_PER_LEVEL}.</p>
+      <div class="btn-row">
+        <button id="retryBtn">Retry Level ${state.level}</button>
+        <button id="restartBtn" class="secondary">Restart Campaign</button>
+      </div>
+    `);
+    document.getElementById("retryBtn").addEventListener("click", ()=>{ ov.remove(); setupLevel(state.level); });
+    document.getElementById("restartBtn").addEventListener("click", ()=>{ ov.remove(); initGame(); });
+  }
+
+  function showLevelOverlay(last){
+    const next = state.level + 1;
+    const ov = makeOverlay(`
+      <h2 class="win">${last ? "Campaign Complete" : "Level " + state.level + " Cleared"}</h2>
+      <p>${last ? "Every wave has fallen. The siege is broken." : "Next: Level " + next + " — " + LEVELS[next-1].name + ". Your army returns to full strength."}</p>
+      <div class="btn-row">
+        <button id="${last ? "restartBtn" : "nextLevelBtn"}">${last ? "Play Again" : "Next Level"}</button>
+      </div>
+    `);
+    document.getElementById(last ? "restartBtn" : "nextLevelBtn").addEventListener("click", ()=>{
+      ov.remove();
+      if(last) initGame(); else setupLevel(next);
+    });
+  }
+
+  // ---------- cadence controls wiring ----------
+  document.getElementById("modeMovesBtn").addEventListener("click", ()=>{
+    state.cadenceMode = "moves";
+    state.timeProgressMs = 0;
+    render();
+  });
+  document.getElementById("modeTimeBtn").addEventListener("click", ()=>{
+    state.cadenceMode = "time";
+    state.moveProgress = 0;
+    render();
+  });
+  document.getElementById("waveTimedBtn").addEventListener("click", ()=>{
+    if(!state.waveTimer) state.ticksSinceWave = 0;   // fresh countdown, not an instant wave
+    state.waveTimer = true;
+    render();
+  });
+  document.getElementById("waveClearBtn").addEventListener("click", ()=>{
+    state.waveTimer = false;
+    render();
+  });
+  document.getElementById("movesMinus").addEventListener("click", ()=>{
+    state.movesPerTick = Math.max(1, state.movesPerTick-1);
+    state.moveProgress = Math.min(state.moveProgress, state.movesPerTick);
+    render();
+  });
+  document.getElementById("movesPlus").addEventListener("click", ()=>{
+    state.movesPerTick = Math.min(10, state.movesPerTick+1);
+    render();
+  });
+  document.getElementById("timeMinus").addEventListener("click", ()=>{
+    state.secondsPerTick = Math.max(0.5, +(state.secondsPerTick-0.5).toFixed(1));
+    render();
+  });
+  document.getElementById("timePlus").addEventListener("click", ()=>{
+    state.secondsPerTick = Math.min(15, +(state.secondsPerTick+0.5).toFixed(1));
+    render();
+  });
+  // real-time cadence loop, runs always, only acts when mode==="time"
+  setInterval(()=>{
+    if(!state || state.gameOver || state.cadenceMode!=="time" || state.locked) return;
+    state.timeProgressMs += 100;
+    if(state.timeProgressMs >= state.secondsPerTick*1000){
+      enemyTick();
+    } else {
+      updateCadenceControls();
+    }
+  }, 100);
+
+  initGame();
+})();
+</script>
+</body>
+</html>

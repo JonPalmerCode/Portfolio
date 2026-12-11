@@ -57,7 +57,9 @@ function open(branch, id) {
     body.innerHTML = `
       <div class="demo">${k.demo
         ? `<iframe src="${esc(k.demo)}" title="${esc(k.title)} live demo" allow="fullscreen; autoplay; gamepad"></iframe>`
-        : `<div class="demo-blank"><span class="k-ref">${k.code}</span><p>${k.status === 'soon' ? 'Still being built. The demo lands here when it is ready.' : 'The live demo goes here once its files are added.'}</p></div>`}</div>
+        : k.process
+          ? `<ol class="steps">${k.process.map((s, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(s.title)}</h3><p>${fill(s.detail)}</p></div></li>`).join('')}</ol>`
+          : `<div class="demo-blank"><span class="k-ref">${k.code}</span><p>${k.status === 'soon' ? 'Still being built. The demo lands here when it is ready.' : 'The live demo goes here once its files are added.'}</p></div>`}</div>
       <article class="notes">
         <p class="lead">${esc(k.summary)}</p>
         <h3>The problem</h3>${para(w.problem)}
